@@ -1,3 +1,4 @@
+import {weather,detail} from './detail';
 import * as T from 'three';
 import {ARENA_BOXES} from '../shared/world';
 
@@ -50,7 +51,8 @@ export function depot(scene:T.Scene,rand:()=>number){
       c.fillRect(x-b.w*12.19,y-b.d*12.19,b.w*24.38,b.d*24.38);c.shadowBlur=0;
     }
   },44);
-  const surface=new T.Mesh(new T.PlaneGeometry(84,84),new T.MeshStandardMaterial({map:yard,roughness:.89}));
+  const surface=new T.Mesh(new T.PlaneGeometry(84,84),new T.MeshStandardMaterial({map:yard,roughness:1,roughnessMap:detail("asphalt_02_rough",14)}));
+  weather(surface.material,'asphalt_02',14,.82);
   surface.rotation.x=-Math.PI/2;surface.receiveShadow=true;surface.position.y=.003;scene.add(surface);
 
   function wall(base:string,rows:number,cols:number,code:string){
@@ -87,7 +89,7 @@ export function depot(scene:T.Scene,rand:()=>number){
         c.fillStyle='#2c1e1550';c.fillRect(rand()*512,rand()*512,rand()*4,rand()*6);
       }
     },25);
-    return new T.MeshStandardMaterial({map,roughness:.78});
+    return weather(new T.MeshStandardMaterial({map,roughness:.82}),code && !rows?'rusty_painted_metal':'concrete_slab_wall_02',2,.52);
   }
   const skyline=wall('#978f83',12,3,''),factory=wall('#ada696',3,4,'');
   const walls=ARENA_BOXES.map((b,i)=>wall(b.h>5?'#b4ab96':i%2?'#985139':'#46616a',b.h>5?3:0,4,String(i+1).padStart(2,'0')));

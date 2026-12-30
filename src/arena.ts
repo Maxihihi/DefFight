@@ -1,3 +1,5 @@
+import {detail} from './detail';
+import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import {depot} from './depot';
 import * as T from 'three';
 import { ARENA_BOXES } from '../shared/world';
@@ -10,8 +12,17 @@ export function createArena(scene:T.Scene){
   // A generated city panorama feeds image-based reflections to all PBR metals.
   const envCanvas=document.createElement('canvas');envCanvas.width=1024;envCanvas.height=512;const ec=envCanvas.getContext('2d')!,eg=ec.createLinearGradient(0,0,0,512);eg.addColorStop(0,'#8fa6ab');eg.addColorStop(.42,'#6f8489');eg.addColorStop(.58,'#59696c');eg.addColorStop(1,'#303b3c');ec.fillStyle=eg;ec.fillRect(0,0,1024,512);const glow=ec.createRadialGradient(170,170,8,170,170,150);glow.addColorStop(0,'rgba(255,195,135,.95)');glow.addColorStop(.28,'rgba(245,145,98,.38)');glow.addColorStop(1,'rgba(245,145,98,0)');ec.fillStyle=glow;ec.fillRect(0,20,350,330);for(let i=0;i<42;i++){const x=i*25-5,w=12+(i*19%18),h=72+(i*31%180),y=340-h;ec.fillStyle=i%4===0?'#14242b':'#1b2c33';ec.fillRect(x,y,w,h);for(let wy=y+10;wy<335;wy+=15)for(let wx=x+3;wx<x+w-2;wx+=7)if((i*7+wy+wx)%5<2){ec.fillStyle=(i+wy)%3===0?'rgba(255,174,112,.75)':'rgba(98,192,214,.55)';ec.fillRect(wx,wy,3,5)}}ec.fillStyle='rgba(78,213,231,.7)';ec.fillRect(0,332,1024,3);ec.fillStyle='rgba(255,162,100,.42)';ec.fillRect(0,349,1024,2);const envTexture=new T.CanvasTexture(envCanvas);envTexture.mapping=T.EquirectangularReflectionMapping;envTexture.colorSpace=T.SRGBColorSpace;scene.environment=envTexture;scene.environmentIntensity=.75;
   const obstacles=ARENA_BOXES.map(b=>new T.Box3(new T.Vector3(b.x-b.w/2,b.y-b.h/2,b.z-b.d/2),new T.Vector3(b.x+b.w/2,b.y+b.h/2,b.z+b.d/2)));
-  const texCanvas=document.createElement('canvas');texCanvas.width=256;texCanvas.height=256;const tx=texCanvas.getContext('2d')!;tx.fillStyle='#b1b2aa';tx.fillRect(0,0,256,256);let seed=7351;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};for(let i=0;i<1800;i++){const v=115+Math.floor(rand()*95);tx.fillStyle=`rgba(${v},${v+8},${v+12},${.06+rand()*.22})`;tx.fillRect(rand()*256,rand()*256,1+rand()*5,1+rand()*3)}for(let y=0;y<256;y+=32){tx.fillStyle='rgba(45,50,48,.15)';tx.fillRect(0,y,256,2)}const albedo=new T.CanvasTexture(texCanvas);albedo.colorSpace=T.SRGBColorSpace;albedo.wrapS=albedo.wrapT=T.RepeatWrapping;albedo.repeat.set(2,2);const roughCanvas=document.createElement('canvas');roughCanvas.width=256;roughCanvas.height=256;const rx=roughCanvas.getContext('2d')!;rx.fillStyle='#b8b8b8';rx.fillRect(0,0,256,256);for(let i=0;i<1200;i++){const v=Math.floor(110+rand()*130);rx.fillStyle=`rgb(${v},${v},${v})`;rx.fillRect(rand()*256,rand()*256,2+rand()*5,2+rand()*5)}const roughMap=new T.CanvasTexture(roughCanvas);roughMap.wrapS=roughMap.wrapT=T.RepeatWrapping;roughMap.repeat.set(2,2);const normalCanvas=document.createElement('canvas');normalCanvas.width=normalCanvas.height=256;const nx=normalCanvas.getContext('2d')!,heightData=rx.getImageData(0,0,256,256).data,normalData=nx.createImageData(256,256);for(let y=0;y<256;y++)for(let x=0;x<256;x++){const at=(y*256+x)*4,l=heightData[(y*256+((x+255)%256))*4],r=heightData[(y*256+((x+1)%256))*4],u=heightData[(((y+255)%256)*256+x)*4],d=heightData[(((y+1)%256)*256+x)*4],vx=-(r-l)/100,vy=-(d-u)/100,len=Math.hypot(vx,vy,1);normalData.data[at]=Math.round((vx/len*.5+.5)*255);normalData.data[at+1]=Math.round((vy/len*.5+.5)*255);normalData.data[at+2]=Math.round((1/len*.5+.5)*255);normalData.data[at+3]=255}nx.putImageData(normalData,0,0);const normalMap=new T.CanvasTexture(normalCanvas);normalMap.wrapS=normalMap.wrapT=T.RepeatWrapping;normalMap.repeat.set(2,2);
-  const concrete=new T.MeshStandardMaterial({color:0xd9d8d0,map:albedo,roughnessMap:roughMap,normalMap,normalScale:new T.Vector2(.32,.32),roughness:.9,metalness:.03});
+  new HDRLoader().load('/materials/industrial_sunset_02_puresky_2k.hdr',hdr=>{
+    hdr.mapping=T.EquirectangularReflectionMapping;
+    scene.background=scene.environment=hdr;
+    scene.backgroundIntensity=.85;
+    scene.environmentIntensity=.48;
+    sky.visible=false;
+    envTexture.dispose();
+  });
+  let seed=7351;
+  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  const concrete=new T.MeshStandardMaterial({map:detail('concrete_slab_wall_02_diff'),normalMap:detail('concrete_slab_wall_02_nor_gl'),roughness:.93});
   const dark=new T.MeshStandardMaterial({color:0x68716b,roughness:.82,metalness:.18});
   const steel=new T.MeshStandardMaterial({color:0xa8afa8,roughness:.52,metalness:.55});
   const cyan=new T.MeshStandardMaterial({color:0x6a9696,roughness:.82});
@@ -20,13 +31,13 @@ export function createArena(scene:T.Scene){
   const {skyline,factory,walls}=depot(scene,rand);
   const geo=new T.BoxGeometry(1,1,1);
   function box(x:number,y:number,z:number,w:number,h:number,d:number,mat:T.Material,cast=true){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m}
-  scene.add(new T.HemisphereLight(0xe4eff1,0x8e958b,1.56));
+  scene.add(new T.HemisphereLight(0xe4eff1,0x8e958b,1.04));
   scene.add(new T.AmbientLight(0xe2e4de,.27));
-  const sun=new T.DirectionalLight(0xffd69f,3.6);sun.position.set(-53,32,-32);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:130});sun.shadow.normalBias=.035;sun.shadow.bias=-.0002;scene.add(sun);
+  const sun=new T.DirectionalLight(0xffd69f,4.1);sun.position.set(-53,32,-32);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:130});sun.shadow.normalBias=.035;sun.shadow.bias=-.0002;scene.add(sun);
   const rim=new T.DirectionalLight(0xb4c8cc,.5);rim.position.set(30,12,-30);scene.add(rim);
   box(0,-.4,0,84,.8,84,dark,false);
-  for(const z of [-38.5,38.5]){box(0,.1,z,79,.16,.12,z<0?coral:cyan,false);box(0,1.2,z+Math.sign(z)*1.5,82,2.4,.8,concrete);for(let x=-36;x<=36;x+=8)box(x,1.2,z+Math.sign(z)*1.04,3.8,1.45,.08,dark,false)}
-  for(const x of [-40,40]){box(x,1.2,0,.8,2.4,80,concrete);box(x,2.45,0,.9,.09,80,steel,false)}
+  for(const z of [-38.5,38.5]){box(0,.1,z,79,.16,.12,z<0?coral:cyan,false);for(let i=-10;i<=10;i++)box(i*4,1.2,z+Math.sign(z)*1.5,4,2.4,.8,concrete);for(let x=-36;x<=36;x+=8)box(x,1.2,z+Math.sign(z)*1.04,3.8,1.45,.08,dark,false)}
+  for(const x of [-40,40]){for(let i=-38;i<=38;i+=4)box(x,1.2,i,.8,2.4,4,concrete);box(x,2.45,0,.9,.09,80,steel,false)}
   // Inlaid lane markings and team spawn pads.
   for(const z of [-30,30]){const color=z<0?coral:cyan;for(const dx of [-6.5,6.5])box(dx,.04,z,.12,.02,7,color,false);for(const dz of [-3.5,3.5])box(0,.04,z+dz,13,.02,.12,color,false);for(let i=-2;i<=2;i++)box(i*2,.03,z,1,.02,.13,color,false)}
   for(let i=0;i<ARENA_BOXES.length;i++){
@@ -43,6 +54,37 @@ export function createArena(scene:T.Scene){
       if(b.h>5){box(b.x,2.1,face+sz*.06,2.5,3.5,.1,concrete);box(b.x,3.9,face+sz*.13,2.5,.08,.08,steel,false)}
     }
     if(b.h>5){box(b.x,b.h+.3,b.z,b.w*.6,.5,b.d*.65,dark);for(let j=0;j<4;j++)box(b.x-2+j*1.3,b.h+.58,b.z,.5,.08,b.d*.5,steel,false)}
+  }
+  // Roof safety rails, service ladders and ribbed roller doors.
+  for(const b of ARENA_BOXES){
+    if(b.h<=5)continue;
+    for(const side of [-1,1]){
+      const z=b.z+side*(b.d/2-.16);
+      for(const h of [.48,.93])box(b.x,b.h+h,z,b.w,.045,.045,steel,false);
+      for(let x=.1;x<b.w;x+=1.35)box(b.x-b.w/2+x,b.h+.47,z,.05,.95,.05,dark,false);
+      const front=z+side*.37;
+      for(let i=0;i<18;i++)box(b.x,.45+i*.19,front,2.42,.16,.06,steel,false);
+      for(const x of [-1.25,1.25])box(b.x+x,1.98,front,.12,3.76,.14,dark);
+      const ladder=b.x+b.w*.34;
+      for(const x of [-.32,.32])box(ladder+x,b.h*.5+.5,front,.06,b.h+1,.06,steel,false);
+      for(let y=.4;y<b.h+.8;y+=.34)box(ladder,y,front,.64,.04,.05,dark,false);
+    }
+  }
+  // Sagging utility cables between rooftop service masts.
+  for(const side of [-1,1]){
+    for(const end of [-1,1]){
+      const x=end*14,z=side*18;
+      const roof=end===side?10:6;
+      box(x,roof+1.6,z,.13,3.2,.13,dark);
+      box(x,roof+3,z,.12,.1,2.4,steel);
+    }
+    for(const offset of [-.9,0,.9]){
+      const path=new T.QuadraticBezierCurve3(
+        new T.Vector3(-14,11-2*side,side*18+offset),
+        new T.Vector3(0,4+offset,side*18+offset),
+        new T.Vector3(14,11+2*side,side*18+offset));
+      scene.add(new T.Mesh(new T.TubeGeometry(path,24,.029,5,false),dark));
+    }
   }
   // Shallow debris adds scale and wear without changing the server collision map.
   const rubbleMat=new T.MeshStandardMaterial({color:0x858780,roughness:1}),rubble=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),rubbleMat,260),rubbleDummy=new T.Object3D();for(let i=0;i<260;i++){const b=ARENA_BOXES[i%ARENA_BOXES.length],side=i%4,offset=.9+rand()*2.5;rubbleDummy.position.set(b.x+(side<2?(side?1:-1)*(b.w/2+offset):(rand()-.5)*b.w),.055,b.z+(side>=2?(side===2?-1:1)*(b.d/2+offset):(rand()-.5)*b.d));rubbleDummy.rotation.set(rand()*2,rand()*6,rand()*2);rubbleDummy.scale.set(.07+rand()*.16,.04+rand()*.09,.07+rand()*.18);rubbleDummy.updateMatrix();rubble.setMatrixAt(i,rubbleDummy.matrix)}rubble.receiveShadow=true;scene.add(rubble);

@@ -1,4 +1,4 @@
-# DefFight · Deathfight 1.3
+# DefFight · Deathfight 1.4
 
 [Play online](https://deathfight.maxiprivat.workers.dev/) · [Android releases](https://github.com/Maxihihi/DefFight/releases)
 
@@ -17,3 +17,7 @@ Use Node.js 24 and run `npm ci` followed by `npm run dev`. For a local multiplay
 ## Android
 
 Use JDK 21 and Android SDK 37. Run `npm run build`, then `npx cap sync android`. In android run `./gradlew assembleDebug` or `./gradlew assembleRelease`. Sign release builds with your own private key. The 1.2 release uses a different signing key from earlier debug builds, so remove an installed debug build before installing 1.2. This clears its local settings.
+
+## Environment assets
+
+[Poly Haven](https://polyhaven.com/license) (CC0) supplied Asphalt 02, Concrete Slab Wall 02, Rusty Painted Metal, Denim Fabric and Industrial Sunset 02 (Pure Sky). Textures ship locally for offline training.
