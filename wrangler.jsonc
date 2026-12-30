@@ -1,0 +1,22 @@
+{
+  "name": "deathfight",
+  "main": "server/index.ts",
+  "compatibility_date": "2025-01-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "LOBBIES", "class_name": "ArenaLobby" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ArenaLobby"] }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "deathfight-stats",
+      "database_id": "f419a0d8-3c69-4cad-b4f7-74ea4c9e7197",
+      "migrations_dir": "migrations",
+    },
+  ],
+}

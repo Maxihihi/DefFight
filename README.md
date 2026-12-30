@@ -1,0 +1,19 @@
+# DefFight · Deathfight 1.2
+
+[Play online](https://deathfight.maxiprivat.workers.dev/) · [Android releases](https://github.com/Maxihihi/DefFight/releases)
+
+A Three.js arena shooter with offline bot training, three capture zones, team deathmatch and private Cloudflare multiplayer lobbies.
+
+## Controls
+
+Hold the right mouse button to aim. The DMR has a magnified scope. Fire with the left button, move with WASD, sprint with Shift, jump with Space, reload with R, throw a grenade with G and select weapons with 1–6. Hold Tab for scores. Press Escape to return to the menu.
+
+Use **Tastenbelegung** to remap the keyboard and mouse. Conflicting bindings swap places. Settings are stored locally. On touchscreens, tap **Visier** to toggle aiming and drag to look.
+
+## Development
+
+Use Node.js 24 and run `npm ci` followed by `npm run dev`. For a local multiplayer Worker, build with `npm run build`, apply the local D1 migrations with `npx wrangler d1 migrations apply deathfight-stats --local` and run `npm run worker`. Open the Worker URL. To deploy your own instance, configure your own D1 database in wrangler.jsonc, apply remote migrations and replace the Android endpoint in src/network.ts.
+
+## Android
+
+Use JDK 21 and Android SDK 37. Run `npm run build`, then `npx cap sync android`. In android run `./gradlew assembleDebug` or `./gradlew assembleRelease`. Sign release builds with your own private key. The 1.2 release uses a different signing key from earlier debug builds, so remove an installed debug build before installing 1.2. This clears its local settings.

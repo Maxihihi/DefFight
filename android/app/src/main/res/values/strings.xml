@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Deathfight</string>
+    <string name="title_activity_main">Deathfight</string>
+    <string name="package_name">com.maxiprivat.deathfight</string>
+    <string name="custom_url_scheme">com.maxiprivat.deathfight</string>
+</resources>

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+
+*.jks
+*.keystore
+*.p12
+*.apk
+.env*
+*.log
+*.pem
+*.key
+.android/
