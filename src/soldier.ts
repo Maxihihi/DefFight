@@ -9,6 +9,8 @@ export function createSoldier(team:number){
   const model=templates.get(team)!.clone();
   model.userData.leftLeg=model.getObjectByName('left');
   model.userData.rightLeg=model.getObjectByName('right');
+  model.userData.torso=model.getObjectByName('torso');
+  model.userData.gait=model.userData.phase=0;
   return model;
 }
 
@@ -68,9 +70,10 @@ function build(team:number){
     const leg=new T.Group();leg.position.set(side*.17,.76,0);root.add(leg);
     cylinder(leg,.16,.13,.42,0,-.2,0,cloth);
     box(leg,.26,.22,.23,0,-.16,-.04,armor);
-    box(leg,.23,.14,.1,0,-.52,-.13,armor);
-    cylinder(leg,.12,.11,.4,0,-.535,.02,cloth);
-    box(leg,.22,.22,.29,0,-.681,-.07,dark);
+    const knee=new T.Group();knee.position.y=-.375;leg.add(knee);
+    box(knee,.23,.14,.1,0,-.055,-.13,armor);
+    cylinder(knee,.12,.11,.4,0,-.16,.02,cloth);
+    box(knee,.22,.22,.29,0,-.306,-.07,dark);
     leg.name=side===-1?'left':'right';
   }
   const weapon=new T.Group();weapon.position.set(.145,1.357,-.285);root.add(weapon);
@@ -95,5 +98,11 @@ function build(team:number){
       mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
     }
   }
+  const torso=new T.Group();torso.name='torso';torso.position.y=.79;
+  for(const child of [...root.children]){
+    if(child.name==='left'||child.name==='right')continue;
+    child.position.y-=.79;torso.add(child);
+  }
+  root.add(torso);
   return root;
 }

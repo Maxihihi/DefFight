@@ -80,3 +80,11 @@ body:has(#input-mode option[value=touch]:checked) #touch-help{display:block}
 #bindings button.waiting,#bindings #done{background:#e2bf79;color:#11202c}
 #bindings kbd{font-size:12px;color:#efd192}
 #hints{font-style:normal}
+
+@media(max-width:1050px){
+  body:not(.touching) #rack{bottom:6px}
+  body:not(.touching) #rack button{font-size:10px;padding:6px 9px}
+  body:not(.touching) .hud-bottom{bottom:39px;left:14px;right:14px}
+  body:not(.touching) .health,body:not(.touching) .ammo{padding:6px 10px;min-width:110px}
+  body:not(.touching) #sectors canvas{left:14px;bottom:129px;width:95px}
+}

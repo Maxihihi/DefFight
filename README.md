@@ -1,4 +1,4 @@
-# DefFight · Deathfight 1.2
+# DefFight · Deathfight 1.3
 
 [Play online](https://deathfight.maxiprivat.workers.dev/) · [Android releases](https://github.com/Maxihihi/DefFight/releases)
 
