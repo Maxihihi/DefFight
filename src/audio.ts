@@ -12,6 +12,7 @@ export class AudioEffects {
       this.master=ctx.createDynamicsCompressor();this.master.connect(ctx.destination);
       for(const [i,[hz,duration,brightness]] of profiles.entries())
         this.render('shot'+(i+1),hz,duration,brightness);
+      this.render('glass',1470,.44,.98);
       this.render('explosion',67,1.15,.22);
       this.render('hit',840,.09,.38);
       this.render('death',125,.52,.09);
@@ -32,12 +33,13 @@ export class AudioEffects {
       let value=body*.52*Math.exp(-u*8)+brightness*(n-low)*Math.exp(-u*23)+low*1.35*Math.exp(-u*4);
       if(key==='reload')value=(n*.55+body*.3)*(click(0)+click(.18)+click(.34));
       if(key==='hit')value=(body*.38+n*.3)*Math.exp(-u*6);
+      if(key==='glass')value=(.32*n+.23*Math.sin(t*19800)+.18*Math.sin(t*26500))*(click(0)+click(.054)+click(.13)+click(.19));
       if(key==='explosion')value=(low*3+body*.52)*Math.exp(-u*4);
       out[i]=Math.tanh(value)*Math.min(1,(1-u)*30);
     }
     this.clips.set(key,buffer);
   }
-  play(kind:'shot'|'hit'|'death'|'reload'|'explosion',weapon=1,distance=0){
+  play(kind:'glass'|'shot'|'hit'|'death'|'reload'|'explosion',weapon=1,distance=0){
     const c=this.context;
     if(!c||!this.volume||distance>35)return;
     const source=c.createBufferSource(),gain=c.createGain();

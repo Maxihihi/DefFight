@@ -11,6 +11,7 @@ export function createSoldier(team:number){
   model.userData.leftLeg=model.getObjectByName('left');
   model.userData.rightLeg=model.getObjectByName('right');
   model.userData.torso=model.getObjectByName('torso');
+  model.userData.equipment=model.getObjectByName('equipment');
   model.userData.gait=model.userData.phase=0;
   return model;
 }
@@ -89,12 +90,15 @@ function build(team:number){
     box(knee,.22,.22,.29,0,-.306,-.07,dark);
     leg.name=side===-1?'left':'right';
   }
-  const weapon=new T.Group();weapon.position.set(.145,1.357,-.285);root.add(weapon);
+  const weapon=new T.Group();weapon.name="equipment";weapon.position.set(.145,1.357,-.285);root.add(weapon);
   box(weapon,.113,.124,.55,0,0,-.15,dark);
   cylinder(weapon,.045,.045,.45,0,.025,-.53,armor).rotation.x=Math.PI/2;
   box(weapon,.08,.08,.19,0,.13,-.15,trim);
   box(weapon,.095,.2,.11,0,-.104,-.219,dark).rotation.x=.18;
   box(weapon,.106,.13,.25,0,0,.159,dark);
+  weapon.children[1].name='tube';
+  weapon.children[2].name='optic';
+  weapon.children[3].name='magazine';
   // Batch fixed parts per material while keeping the two leg pivots independent.
   for(const group of [root,root.getObjectByName('left')!,root.getObjectByName('right')!]){
     const batches=new Map<T.Material,T.BufferGeometry[]>();

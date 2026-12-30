@@ -39,11 +39,11 @@ function selectArena(name:string){
   for(const entry of maps.values())scene.remove(entry.scene);
   if(!maps.has(name))maps.set(name,createArena(new T.Scene(),name==='quarry'));
   const entry=maps.get(name)!;
-  scene.add(entry.scene);
+  entry.damage.reset();scene.add(entry.scene);
   pickups.supply.ready.fill(0);
   const title=name==='quarry'?'QUARRY 12':'FORWARD DEPOT';
   document.querySelector('.map-label strong')!.textContent=title;
-  document.querySelector('.build-tag')!.textContent='1.6 / '+title;
+  document.querySelector('.build-tag')!.textContent='1.7 / '+title;
   return entry;
 }
 let arena=selectArena(localStorage.getItem('df.arena')==='quarry'?'quarry':'depot');
@@ -133,9 +133,36 @@ const mag=gunPart(.13,.29,.15,0,-.225,-.12,0x353b39);
 const fittings=armory(gunBody,mag);
 mag.rotation.x=.14;
 const models=new Map<string,T.Group>();
+function loadout(model:T.Group,id:number){
+  if(model.userData.loadout===id)return;
+  model.userData.loadout=id;
+  const gear=model.userData.equipment as T.Group;
+  const tube=gear.getObjectByName('tube')!,optic=gear.getObjectByName('optic')!,magazine=gear.getObjectByName('magazine')!;
+  const length=[1,1.12,1.7,.58,1.32,.36][id-1];
+  tube.scale.set(id===2?1.55:1,length,id===2?1.55:1);
+  tube.position.z=-.34-length*.19;
+  optic.visible=id!==6;
+  optic.scale.setScalar(id===3?1.58:.75);
+  magazine.scale.set(id===5?2.35:1,id===4?1.4:1,id===5?1.85:1);
+  gear.scale.z=id===6 ? .58 : 1;
+}
 function robot(team:number){const g=createSoldier(team);scene.add(g);return g}
-const effects:{line:T.Line,life:number}[]=[];
-function tracer(a:T.Vector3,b:T.Vector3,team:number){const line=new T.Line(new T.BufferGeometry().setFromPoints([a,b]),new T.LineBasicMaterial({color:team?0xd9906f:0xa4c5c3,transparent:true,opacity:.9}));scene.add(line);effects.push({line,life:.12});}
+const beams=Array.from({length:48},()=>{
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));
+  const line=new T.Line(geometry,new T.LineBasicMaterial({transparent:true,depthWrite:false}));
+  line.visible=false;line.frustumCulled=false;scene.add(line);
+  return {line,life:0};
+});
+let nextBeam=0;
+function tracer(a:T.Vector3,b:T.Vector3,team:number){
+  if(arena.damage.shot(a,b))audio.play('glass',1,camera.position.distanceTo(b));
+  const beam=beams[nextBeam++%beams.length],line=beam.line;
+  const pos=line.geometry.attributes.position;
+  pos.setXYZ(0,a.x,a.y,a.z);pos.setXYZ(1,b.x,b.y,b.z);pos.needsUpdate=true;
+  line.material.color.setHex(team?0xd9906f:0xa4c5c3);
+  beam.life=.12;line.visible=true;
+}
 function showThrow(from:T.Vector3,to:T.Vector3){
   if(active&&Math.hypot(me.x-from.x,me.y-from.y,me.z-from.z)<.65)motion.throwGrenade();
   explosions.throw(from,to);
@@ -144,9 +171,9 @@ function configureTraining(){training.onShot=(from,to,team)=>{tracer(from,to,tea
   const shooter=players.find(p=>p.x===from.x&&p.z===from.z&&p.team===team);
   const model=shooter&&models.get(shooter.id);
   if(model)model.userData.shot=time;
-  const distance=from.distanceTo(camera.position);if(distance>1)audio.play('shot',1,distance)};training.onGrenade=showThrow;training.onExplosion=point=>{explosions.explode(point);if(point.distanceTo(camera.position)<30)audio.play('explosion')};training.onHit=(victim,killer)=>{hits.hit(victim,victim.id===me.id);if(victim.id==='you'){damageFlash=.35;audio.play(victim.hp?'hit':'death')}if(killer.id==='you'){hitFlash=.2;audio.play('hit')}}}configureTraining();
+  const distance=from.distanceTo(camera.position);if(distance>1)audio.play('shot',shooter?.weapon||1,distance)};training.onGrenade=showThrow;training.onExplosion=point=>{arena.damage.impact(point,true);explosions.explode(point);if(point.distanceTo(camera.position)<30)audio.play('explosion')};training.onHit=(victim,killer)=>{hits.hit(victim,victim.id===me.id);if(victim.id==='you'){damageFlash=.35;audio.play(victim.hp?'hit':'death')}if(killer.id==='you'){hitFlash=.2;audio.play('hit')}}}configureTraining();
 function status(s:string){el('status').textContent=s}network.onStatus=status;network.onFailure=()=>{document.exitPointerLock?.();setActive(false);started=false;el('menu').style.display='';};
-network.onMessage=data=>{if(data.type==='shot'&&Array.isArray(data.from)&&Array.isArray(data.to)){const from=new T.Vector3().fromArray(data.from),to=new T.Vector3().fromArray(data.to);tracer(from,to,data.team);const shooter=models.get(data.id);if(shooter)shooter.userData.shot=time;if(data.id!==me.id&&from.distanceTo(camera.position)<25)audio.play('shot',players.find(p=>p.id===data.id)?.weapon||1,from.distanceTo(camera.position));}if(data.type==='grenade'&&Array.isArray(data.from)&&Array.isArray(data.to))showThrow(new T.Vector3().fromArray(data.from),new T.Vector3().fromArray(data.to));if(data.type==='explosion'&&Array.isArray(data.point)){const point=new T.Vector3().fromArray(data.point);explosions.explode(point);if(point.distanceTo(camera.position)<30)audio.play('explosion')}if(data.type==='pickup')pickups.notify(data.item);if(data.type==='welcome'){me={...me,id:data.id};code=data.code;status(`PRIVATE LOBBY · ${code}`)}if(data.type==='state'){const previous=me;if(data.loot)pickups.supply.ready=data.loot;
+network.onMessage=data=>{if(data.type==='shot'&&Array.isArray(data.from)&&Array.isArray(data.to)){const from=new T.Vector3().fromArray(data.from),to=new T.Vector3().fromArray(data.to);tracer(from,to,data.team);const shooter=models.get(data.id);if(shooter)shooter.userData.shot=time;if(data.id!==me.id&&from.distanceTo(camera.position)<25)audio.play('shot',players.find(p=>p.id===data.id)?.weapon||1,from.distanceTo(camera.position));}if(data.type==='grenade'&&Array.isArray(data.from)&&Array.isArray(data.to))showThrow(new T.Vector3().fromArray(data.from),new T.Vector3().fromArray(data.to));if(data.type==='explosion'&&Array.isArray(data.point)){const point=new T.Vector3().fromArray(data.point);arena.damage.impact(point,true);explosions.explode(point);if(point.distanceTo(camera.position)<30)audio.play('explosion')}if(data.type==='pickup')pickups.notify(data.item);if(data.type==='welcome'){if(Array.isArray(data.damage))arena.damage.restore(data.damage);me={...me,id:data.id};code=data.code;status(`PRIVATE LOBBY · ${code}`)}if(data.type==='state'){const previous=me;if(data.loot)pickups.supply.ready=data.loot;
   if(active)for(const p of data.players as Fighter[]){
     const old=players.find(other=>other.id===p.id);
     if(old&&old.hp>p.hp)hits.hit(p,p.id===me.id);
@@ -166,8 +193,8 @@ const touch=touchControls({
   next(){const code='Digit'+(weapon%weapons.length+1);press(code);keys.delete(code)}
 });
 function lock(){audio.enable().catch(()=>{});if(touch.enabled){setActive(true,true);return}const failed=()=>{el('menu').style.display='';el('resume').hidden=false;status('Verbunden. FORTSETZEN klicken, um die Maussteuerung zu aktivieren.');};try{renderer.domElement.requestPointerLock()?.catch(failed);}catch{failed();}}
-el('play').addEventListener('click',()=>{network.close();arena=selectArena(mapSelect.value);mode='training';training=new Training(arena.obstacles,(el('player-name') as HTMLInputElement)?.value.trim().slice(0,20)||'YOU',playlist.value==='flags');configureTraining();players=training.players;me=players[0];weapon=1;camera.rotation.set(0,0,0);started=true;status(training.conquest?'EROBERUNG · 100 TICKETS':'TRAINING · FIRST TO 50');lock()});el('resume')?.addEventListener('click',lock);
-async function join(create:boolean){try{code=create?await network.create(mapSelect.value==='quarry'):(el('lobby-code') as HTMLInputElement).value.trim().toUpperCase();if(!code){status('Bitte Lobby-Code eingeben.');return}arena=selectArena(code.startsWith('Q')?'quarry':'depot');mode='online';netTime=0;weapon=1;camera.rotation.set(0,0,0);training.conquest=false;started=true;players=[];network.connect(code,(el('player-name') as HTMLInputElement).value.trim()||'PILOT');(el('lobby-code') as HTMLInputElement).value=code;status(`Verbinde mit ${code} …`);lock()}catch(e){status((e as Error).message)}}el('create-lobby')?.addEventListener('click',()=>join(true));el('join-lobby')?.addEventListener('click',()=>join(false));
+el('play').addEventListener('click',()=>{network.close();explosions.reset();arena=selectArena(mapSelect.value);mode='training';training=new Training(arena.obstacles,(el('player-name') as HTMLInputElement)?.value.trim().slice(0,20)||'YOU',playlist.value==='flags');configureTraining();players=training.players;me=players[0];weapon=1;camera.rotation.set(0,0,0);started=true;status(training.conquest?'EROBERUNG · 100 TICKETS':'TRAINING · FIRST TO 50');lock()});el('resume')?.addEventListener('click',lock);
+async function join(create:boolean){try{code=create?await network.create(mapSelect.value==='quarry'):(el('lobby-code') as HTMLInputElement).value.trim().toUpperCase();if(!code){status('Bitte Lobby-Code eingeben.');return}explosions.reset();arena=selectArena(code.startsWith('Q')?'quarry':'depot');mode='online';netTime=0;weapon=1;camera.rotation.set(0,0,0);training.conquest=false;started=true;players=[];network.connect(code,(el('player-name') as HTMLInputElement).value.trim()||'PILOT');(el('lobby-code') as HTMLInputElement).value=code;status(`Verbinde mit ${code} …`);lock()}catch(e){status((e as Error).message)}}el('create-lobby')?.addEventListener('click',()=>join(true));el('join-lobby')?.addEventListener('click',()=>join(false));
 document.addEventListener('pointerlockchange',()=>setActive(document.pointerLockElement===renderer.domElement));
 function setActive(on:boolean,mobile=false){
   const wasActive=active;active=on;tapFire=tapJump=tapReload=false;touch.show(on&&mobile);grenadePending=false;
@@ -248,8 +275,12 @@ function frame(){
     if(item&&player===me)pickups.notify(item);
   }if(me.hp>0&&!training.finished){const direction=new T.Vector3(strafe,0,-forward).clampLength(0,1).applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(((keys.has('ShiftLeft')||touch.sprint)?10:6)*dt);move(me,direction.x,direction.z,arena.obstacles);if((tapJump||keys.has('Space'))&&me.y<=1.7)me.vy=7;me.vy-=18*dt;me.y=Math.max(1.7,me.y+me.vy*dt);if(me.y===1.7)me.vy=0;if((tapFire||fire)&&training.shoot(me,camera.getWorldDirection(new T.Vector3()))){lastVisualShot=time;audio.play('shot',weapon)}}tapFire=tapJump=false}else {netTick+=dt;if(netTick>=.05){netTick%=.05;network.send({type:'input',forward,strafe,jump:tapJump||keys.has('Space'),sprint:(keys.has('ShiftLeft')||touch.sprint),yaw:camera.rotation.y,pitch:camera.rotation.x,fire:fire||tapFire,weapon,reload:tapReload||keys.has('KeyR'),grenade:grenadePending});grenadePending=false;tapFire=tapJump=tapReload=false;}if(fire&&me.hp>0&&me.ammo>0&&time-lastVisualShot>weapons[weapon-1].interval){lastVisualShot=time;audio.play('shot',weapon)}}if(mode==='training'||Math.hypot(me.x-camera.position.x,me.z-camera.position.z)>2.5)camera.position.set(me.x,me.y,me.z);
 else camera.position.lerp(viewTarget.set(me.x,me.y,me.z),1-Math.exp(-dt*30));}else if(!started){camera.position.set(Math.sin(time*.046+.42)*35,12,Math.cos(time*.046+.42)*35);camera.lookAt(0,4,0)}
-for(const p of players){if(p.id===me.id)continue;let model=models.get(p.id);if(!model){model=robot(p.team);models.set(p.id,model)}model.visible=p.hp>0;animateSoldier(model,p,dt,time,mode==='online',mode==='online'?netTime:training.time);}for(const [id,m]of models)if(!players.some(p=>p.id===id)){m.visible=false;}
-for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;(e.line.material as T.LineBasicMaterial).opacity=e.life/.12;if(e.life<=0){scene.remove(e.line);e.line.geometry.dispose();(e.line.material as T.Material).dispose();effects.splice(i,1)}}equip();gun.visible=active&&me.hp>0;
+for(const p of players){if(p.id===me.id)continue;let model=models.get(p.id);if(!model){model=robot(p.team);models.set(p.id,model)}model.visible=p.hp>0;loadout(model,p.weapon);animateSoldier(model,p,dt,time,mode==='online',mode==='online'?netTime:training.time);}for(const [id,m]of models)if(!players.some(p=>p.id===id)){m.visible=false;}
+for(const beam of beams)if(beam.line.visible){
+    beam.life-=dt;beam.line.visible=beam.life>0;
+    beam.line.material.opacity=Math.max(0,beam.life/.12);
+  }
+  equip();gun.visible=active&&me.hp>0;
   const targetZoom=active&&!motion.throwing&&aim&&me.hp>0&&me.reloadAt<=(mode==='training'?training.time:netTime)?1:0;
   if(me.hp<=0)aim=false;
   dot.visible=zoom<.05&&!targetZoom;
@@ -270,4 +301,4 @@ for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;(e.line.mater
   scene.backgroundIntensity=world.backgroundIntensity;scene.environmentIntensity=world.environmentIntensity;
   scene.fog=world.fog;
   pickups.update(mode==='training'?training.time*1000:netTime,time,active);
-  explosions.update(dt);hits.update(dt,active);motionBlur.uniforms['damp'].value=blurReset||zoom>.01 ? 0 : (active ? .18 : 0);blurReset=false;hudTimer+=dt;if(hudTimer>.1){updateHud();hudTimer=0}shading(!!video.ao,arena.boxes===CANYON_BOXES);if(fast)renderer.render(scene,camera);else composer.render()}frame();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);graphics()});
+  arena.damage.update(dt);explosions.update(dt,renderer.domElement.height*.5*camera.projectionMatrix.elements[5]);hits.update(dt,active);motionBlur.uniforms['damp'].value=blurReset||zoom>.01 ? 0 : (active ? .18 : 0);blurReset=false;hudTimer+=dt;if(hudTimer>.1){updateHud();hudTimer=0}shading(!!video.ao,arena.boxes===CANYON_BOXES);if(fast)renderer.render(scene,camera);else composer.render()}frame();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);graphics()});

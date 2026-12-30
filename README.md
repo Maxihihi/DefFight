@@ -1,4 +1,4 @@
-# DefFight · Deathfight 1.6
+# DefFight · Deathfight 1.7
 
 [Play online](https://deathfight.maxiprivat.workers.dev/) · [Android releases](https://github.com/Maxihihi/DefFight/releases)
 
@@ -29,3 +29,7 @@ Choose a map before training or creating a lobby. Quarry codes start with Q. Gre
 ## Visual settings in 1.6
 
 High and Ultra add depth-based contact shading, color grading and SMAA. Performance skips these passes. The compass tracks objective bearings in Conquest. Grafik & FPS also stores field of view and crosshair preferences. Quarry uses [Rock Face 03](https://polyhaven.com/a/rock_face_03) and [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) from Poly Haven under CC0.
+
+## Impact effects in 1.7
+
+Glass and base panels break on both maps. The building shell remains solid. A running lobby keeps a list of broken panels for new arrivals. Scorch marks and particles are local, bounded effects. All six weapons appear in bot matches.

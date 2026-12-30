@@ -1,3 +1,4 @@
+import {destruction} from './destruction';
 import {escarpment,verge} from './landscape';
 import {detail} from './detail';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
@@ -195,7 +196,7 @@ export function createArena(scene:T.Scene,quarry=false){
     const sprite=new T.Sprite(new T.SpriteMaterial({map:smokeMap,depthWrite:false,color:i%3?0x494541:0x81796f}));
     scene.add(sprite);return sprite;
   });
-  return {obstacles,scene,boxes:ARENA_BOXES,update(time:number,dust=true){
+  return {damage:destruction(scene,ARENA_BOXES),obstacles,scene,boxes:ARENA_BOXES,update(time:number,dust=true){
     if(sky.visible&&loaded)illuminate(panorama);
     motes.visible=dust;
     plume.forEach((s,i)=>{

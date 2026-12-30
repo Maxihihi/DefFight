@@ -1,3 +1,4 @@
+import {landing} from '../shared/damage';
 import * as T from 'three';
 import { WEAPONS } from '../shared/world';
 export const weapons = Object.values(WEAPONS).map((w,i)=>({name:w.name,damage:w.damage,interval:w.cooldown/1000,magazine:w.ammo,reload:w.reload/1000,range:w.range,type:['Sturmgewehr','Schwer','Präzision','MP','Maschinengewehr','Pistole'][i]}));
@@ -64,9 +65,18 @@ export class Training {
   }
   constructor(public boxes:T.Box3[],name:string,public conquest=false) {
     if(conquest){this.score=[100,100];this.duration=300}
- this.players=[fighter('you',name,0),...Array.from({length:15},(_,i)=>fighter(`bot-${i}`,['ECHO','GHOST','AXIOM','NIX','ORBIT','FLUX','ION','VEGA','KITE','RIFT','LYNX','BOLT','ZERO','NOVA','APEX'][i],i<7?0:1,i))]; }
+ this.players=[fighter('you',name,0),...Array.from({length:15},(_,i)=>fighter(`bot-${i}`,['ECHO','GHOST','AXIOM','NIX','ORBIT','FLUX','ION','VEGA','KITE','RIFT','LYNX','BOLT','ZERO','NOVA','APEX'][i],i<7?0:1,i))];
+    for(let i=1;i<this.players.length;i++){
+      const p=this.players[i];p.weapon=1+(i-1)%weapons.length;p.ammo=weapons[p.weapon-1].magazine;
+    }
+  }
   reload(p:Fighter) { if(!p.reloadAt&&p.ammo<weapons[p.weapon-1].magazine)p.reloadAt=this.time+weapons[p.weapon-1].reload; }
-  throwGrenade(p:Fighter,dir:T.Vector3){if(p.hp<=0||this.time-p.lastGrenade<7||this.finished)return false;p.lastGrenade=this.time;const from=new T.Vector3(p.x,p.y,p.z),to=from.clone().addScaledVector(dir.clone().setY(0).normalize(),11);to.x=T.MathUtils.clamp(to.x,-37,37);to.z=T.MathUtils.clamp(to.z,-37,37);to.y=.25;for(const b of this.boxes)if(b.containsPoint(to)){to.x=from.x;to.z=from.z;break}this.grenades.push({owner:p,at:this.time+.9,point:to});this.onGrenade(from,to,p.team);return true}
+  throwGrenade(p:Fighter,dir:T.Vector3){if(p.hp<=0||this.time-p.lastGrenade<7||this.finished)return false;p.lastGrenade=this.time;const from=new T.Vector3(p.x,p.y,p.z);
+    const bounds=this.boxes.map(b=>({x:(b.min.x+b.max.x)/2,z:(b.min.z+b.max.z)/2,y:0,
+      w:b.max.x-b.min.x,d:b.max.z-b.min.z,h:b.max.y}));
+    const flat=dir.clone().setY(0).normalize();
+    const to=new T.Vector3(...landing(p.x,p.z,flat.x,flat.z,bounds));
+    this.grenades.push({owner:p,at:this.time+.9,point:to});this.onGrenade(from,to,p.team);return true}
   shoot(p:Fighter,dir:T.Vector3) {
     const w=weapons[p.weapon-1];if(p.hp<=0||p.reloadAt||this.time-p.lastShot<w.interval||this.finished)return false;
     if(p.ammo<=0){this.reload(p);return false}p.lastShot=this.time;p.ammo--;
@@ -84,7 +94,8 @@ export class Training {
       const origin=new T.Vector3(p.x,p.y,p.z);const enemies=this.players.filter(e=>e.team!==p.team&&e.hp>0).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z));const target=this.conquest?enemies.find(e=>visible(origin,new T.Vector3(e.x,e.y,e.z),this.boxes)):enemies[0];if(!target)continue;
       const goal=new T.Vector3(target.x,target.y,target.z),dir=goal.clone().sub(origin);const distance=dir.length();dir.normalize();p.yaw=Math.atan2(-dir.x,-dir.z);const los=visible(origin,goal,this.boxes);
       if(!this.conquest&&(distance>12||!los)){const before=[p.x,p.z];move(p,dir.x*dt*3.2,dir.z*dt*3.2,this.boxes);if(Math.hypot(p.x-before[0],p.z-before[1])<dt){const side=Math.sin(this.time*.3+Number(p.id.split('-')[1]))>0?1:-1;move(p,-dir.z*dt*3.5*side,dir.x*dt*3.5*side,this.boxes)}}else if(!this.conquest){const side=Math.sin(this.time+Number(p.id.split('-')[1]));move(p,-dir.z*side*dt,dir.x*side*dt,this.boxes)}
-      if(los&&distance<(this.conquest?17:35)&&this.time-p.lastShot>.8+Number(p.id.split('-')[1])*.04){dir.x+=(Math.random()-.5)*.045;dir.y+=(Math.random()-.5)*.04;this.shoot(p,dir.normalize())}
+      const range=[24,17,42,18,28,16][p.weapon-1],delay=[.78,1.35,2.1,.52,.7,.84][p.weapon-1];
+      if(los&&distance<range&&this.time-p.lastShot>delay+(Number(p.id.slice(4))%4)*.06){dir.x+=(Math.random()-.5)*.045;dir.y+=(Math.random()-.5)*.04;this.shoot(p,dir.normalize())}
     }
   }
 }
