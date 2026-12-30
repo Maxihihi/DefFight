@@ -1,6 +1,7 @@
+import {Supplies} from '../shared/supplies';
 import { DurableObject } from "cloudflare:workers";
 import { parseInput, type Snapshot, type ShotEvent } from "../shared/protocol";
-import { ARENA_BOXES, WEAPONS, rayBox } from "../shared/world";
+import { ARENA_BOXES, CANYON_BOXES, WEAPONS, rayBox } from "../shared/world";
 import { makePlayer, stepActor, shoot, type Actor } from "./simulation";
 export interface Env {
   ASSETS: Fetcher;
@@ -8,6 +9,8 @@ export interface Env {
   DB: D1Database;
 }
 export class ArenaLobby extends DurableObject<Env> {
+  private boxes=ARENA_BOXES;
+  private supplies=new Supplies();
   private actors = new Map<WebSocket, Actor>();
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastTick = Date.now();
@@ -43,6 +46,7 @@ export class ArenaLobby extends DurableObject<Env> {
     const code = this.ctx.storage.sql
       .exec<{ value: string }>("SELECT value FROM metadata WHERE key='code'")
       .toArray()[0]?.value;
+    this.boxes=code?.startsWith("Q")?CANYON_BOXES:ARENA_BOXES;
     if (!code) return new Response("Lobby nicht gefunden", { status: 404 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
       return new Response("WebSocket erforderlich", { status: 426 });
@@ -110,12 +114,16 @@ export class ArenaLobby extends DurableObject<Env> {
       dt = Math.min(0.1, (now - this.lastTick) / 1000);
     this.lastTick = now;
     const all = [...this.actors.values()];
-    for (const a of all) stepActor(a, dt, now);
-    for (const a of all){const p=a.player,pressed=!!a.input?.grenade&&now-a.lastInput<300;if(pressed&&!a.lastGrenadeButton&&p.hp>0&&now-(a.lastGrenade??0)>7000){a.lastGrenade=now;const to:[number,number,number]=[Math.max(-37,Math.min(37,p.x-Math.sin(p.yaw)*11)),.25,Math.max(-37,Math.min(37,p.z-Math.cos(p.yaw)*11))];if(ARENA_BOXES.some(b=>Math.abs(to[0]-b.x)<b.w/2&&Math.abs(to[2]-b.z)<b.d/2)){to[0]=p.x;to[2]=p.z}this.grenades.push({owner:a,point:to,at:now+900});this.broadcastEvent({type:'grenade',from:[p.x,p.y,p.z],to,team:p.team})}a.lastGrenadeButton=pressed}
-    for(let i=this.grenades.length-1;i>=0;i--){const g=this.grenades[i];if(now<g.at)continue;this.broadcastEvent({type:'explosion',point:g.point});for(const a of all){const q=a.player;if(q.hp<=0||q.team===g.owner.player.team||q.invulnerableUntil>now)continue;const end=[q.x,q.y-.8,q.z],delta=end.map((v,j)=>v-g.point[j]),dist=Math.hypot(...delta);if(dist>=6)continue;const dir=delta.map(v=>v/Math.max(.001,dist));if(ARENA_BOXES.some(b=>rayBox(g.point,dir,[b.x-b.w/2,b.y-b.h/2,b.z-b.d/2],[b.x+b.w/2,b.y+b.h/2,b.z+b.d/2])<dist))continue;q.hp=Math.max(0,q.hp-Math.ceil(110*(1-dist/6)));if(!q.hp){q.deaths++;q.respawnAt=now+3000;g.owner.player.kills++;this.score[g.owner.player.team]++;this.persist(g.owner);this.persist(a);this.ctx.storage.sql.exec("INSERT OR REPLACE INTO metadata VALUES ('score',?)",JSON.stringify(this.score))}}this.grenades.splice(i,1)}
+    for (const a of all) stepActor(a, dt, now,this.boxes);
+    for(const [ws,a] of this.actors){
+      const item=this.supplies.collect(a.player,now);
+      if(item)try{ws.send(JSON.stringify({type:'pickup',item}))}catch{this.remove(ws)}
+    }
+    for (const a of all){const p=a.player,pressed=!!a.input?.grenade&&now-a.lastInput<300;if(pressed&&!a.lastGrenadeButton&&p.hp>0&&now-(a.lastGrenade??0)>7000){a.lastGrenade=now;const to:[number,number,number]=[Math.max(-37,Math.min(37,p.x-Math.sin(p.yaw)*11)),.25,Math.max(-37,Math.min(37,p.z-Math.cos(p.yaw)*11))];if(this.boxes.some(b=>Math.abs(to[0]-b.x)<b.w/2&&Math.abs(to[2]-b.z)<b.d/2)){to[0]=p.x;to[2]=p.z}this.grenades.push({owner:a,point:to,at:now+900});this.broadcastEvent({type:'grenade',from:[p.x,p.y,p.z],to,team:p.team})}a.lastGrenadeButton=pressed}
+    for(let i=this.grenades.length-1;i>=0;i--){const g=this.grenades[i];if(now<g.at)continue;this.broadcastEvent({type:'explosion',point:g.point});for(const a of all){const q=a.player;if(q.hp<=0||q.team===g.owner.player.team||q.invulnerableUntil>now)continue;const end=[q.x,q.y-.8,q.z],delta=end.map((v,j)=>v-g.point[j]),dist=Math.hypot(...delta);if(dist>=6)continue;const dir=delta.map(v=>v/Math.max(.001,dist));if(this.boxes.some(b=>rayBox(g.point,dir,[b.x-b.w/2,b.y-b.h/2,b.z-b.d/2],[b.x+b.w/2,b.y+b.h/2,b.z+b.d/2])<dist))continue;q.hp=Math.max(0,q.hp-Math.ceil(110*(1-dist/6)));if(!q.hp){q.deaths++;q.respawnAt=now+3000;g.owner.player.kills++;this.score[g.owner.player.team]++;this.persist(g.owner);this.persist(a);this.ctx.storage.sql.exec("INSERT OR REPLACE INTO metadata VALUES ('score',?)",JSON.stringify(this.score))}}this.grenades.splice(i,1)}
     for (const a of all) {
       const previousShot = a.lastShot;
-      const target = shoot(a, all, now);
+      const target = shoot(a, all, now,this.boxes);
       if (a.lastShot !== previousShot) this.broadcastShot(a, all);
       if (target?.hp === 0) {
         this.score[a.player.team]++;
@@ -207,7 +215,7 @@ export class ArenaLobby extends DurableObject<Env> {
         -Math.cos(p.yaw) * Math.cos(p.pitch),
       ];
     let dist = WEAPONS[p.weapon].range as number;
-    for (const b of ARENA_BOXES)
+    for (const b of this.boxes)
       dist = Math.min(
         dist,
         rayBox(
@@ -250,6 +258,7 @@ export class ArenaLobby extends DurableObject<Env> {
       type: "state",
       players: [...this.actors.values()].map((a) => a.player),
       score: this.score,
+      loot:this.supplies.ready,
       now: Date.now(),
     };
     const raw = JSON.stringify(message);
@@ -301,7 +310,7 @@ export default {
       if (url.pathname === "/api/status")
         return Response.json({ mode: "arena", multiplayer: true });
       if (url.pathname === "/api/lobbies" && request.method === "POST") {
-        const code = crypto
+        const code = (url.searchParams.get("map")==="quarry"?"Q":"")+crypto
           .randomUUID()
           .replaceAll("-", "")
           .slice(0, 12)
@@ -312,7 +321,7 @@ export default {
         );
       }
       const match = url.pathname.match(
-        /^\/api\/lobbies\/([A-Fa-f0-9]{12})\/ws$/,
+        /^\/api\/lobbies\/(Q?[A-Fa-f0-9]{12})\/ws$/,
       );
       if (match)
         return env.LOBBIES.getByName(match[1].toUpperCase()).fetch(request);

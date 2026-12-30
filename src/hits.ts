@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-export function hitEffects(scene:T.Scene){
+export function hitEffects(scene:T.Scene,level:()=>number){
   const edge=document.createElement('div');
   edge.id='hit-drops';
   edge.setAttribute('aria-hidden','true');
@@ -24,22 +24,24 @@ export function hitEffects(scene:T.Scene){
   let next=0,fade=0;
   return {
     hit(p:{x:number,y:number,z:number},own:boolean){
+      if(!level())return;
       if(own){
         const left=Math.random()<.5;
         const y=25+Math.random()*40;
-        edge.style.background=Array.from({length:28},()=>{
+        edge.style.background=Array.from({length:level()===1?10:28},()=>{
           const x=Math.random()**2*17;
           return 'radial-gradient(circle at '+(left?x:100-x)+'% '+(y+Math.random()*24-12)+'%, #8e0d19 42%, transparent 100%)';
         }).map(s=>s.replace('circle at','circle '+(3+Math.random()*11)+'px at')).join(',');
-        fade=.84;
+        fade=level()===1?.44:.84;
         return;
       }
       const effect=pool[next++%pool.length];
-      effect.life=.46;
+      effect.life=level()===1?.26:.46;
       effect.sprite.position.set(p.x,p.y-.36,p.z);
       effect.sprite.material.rotation=Math.random()*6.28;
     },
     update(dt:number,active:boolean){
+      active=active&&!!level();
       fade=active?Math.max(0,fade-dt):0;
       edge.style.opacity=String(fade);
       for(const effect of pool){
@@ -47,7 +49,7 @@ export function hitEffects(scene:T.Scene){
         effect.life=active?Math.max(0,effect.life-dt):0;
         const {sprite,life}=effect;
         sprite.visible=life>0;
-        sprite.scale.setScalar(1.75-life*2.5);
+        sprite.scale.setScalar((level()===1?.75:1.75)-life*(level()===1?1.8:2.5));
         sprite.material.opacity=Math.min(.94,life*3);
         sprite.position.y-=dt*(.46-life)*3;
       }

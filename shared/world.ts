@@ -11,6 +11,12 @@ export const ARENA_BOXES = [
   { x: -29, y: 2, z: 0, w: 5, h: 4, d: 8 },
   { x: 29, y: 2, z: 0, w: 5, h: 4, d: 8 },
 ];
+export const CANYON_BOXES = [
+  // Coordinates, width, depth and height of each mirrored pair.
+  [19,14,9,7,7],[24,-19,8,11,4],[6,14,4,8,2.4],
+  [-3,20,6,3,2],[6,0,3,7,3],[18,-2,7,4,2],
+  [30,7,4,10,3],[18,26,7,3,2.4],[32,-8,5,4,2]
+].flatMap(([x,z,w,d,h])=>[1,-1].map(side=>({x:x*side,z:z*side,w,d,h,y:h/2})));
 export const WEAPONS = {
   1: {
     name: "AR-4",
@@ -40,11 +46,11 @@ export const WEAPONS = {
   5: {name:"MG-60",damage:22,cooldown:125,ammo:60,reload:3100,range:62},
   6: {name:"PX-8",damage:38,cooldown:270,ammo:12,reload:850,range:39},
 } as const;
-export function blocked(x: number, y: number, z: number) {
+export function blocked(x: number, y: number, z: number, boxes=ARENA_BOXES) {
   return (
     Math.abs(x) > 39 ||
     Math.abs(z) > 39 ||
-    ARENA_BOXES.some(
+    boxes.some(
       (b) =>
         Math.abs(x - b.x) < b.w / 2 + 0.4 &&
         Math.abs(z - b.z) < b.d / 2 + 0.4 &&

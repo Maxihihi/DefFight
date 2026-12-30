@@ -34,7 +34,7 @@ export function makePlayer(
     invulnerableUntil: now + 2000,
   };
 }
-export function stepActor(a: Actor, dt: number, now: number) {
+export function stepActor(a: Actor, dt: number, now: number, boxes=ARENA_BOXES) {
   const p = a.player;
   if (p.hp <= 0) {
     if (now >= p.respawnAt) {
@@ -76,19 +76,19 @@ export function stepActor(a: Actor, dt: number, now: number) {
           length) *
         speed *
         dt;
-    if (!blocked(p.x + dx, p.y, p.z)) p.x += dx;
-    if (!blocked(p.x, p.y, p.z + dz)) p.z += dz;
+    if (!blocked(p.x + dx, p.y, p.z, boxes)) p.x += dx;
+    if (!blocked(p.x, p.y, p.z + dz, boxes)) p.z += dz;
     if (input.jump && !a.lastJump && p.y <= 1.701) a.vy = 7;
     a.lastJump = input.jump;
   }
   a.vy -= 18 * dt;
   const y = Math.max(1.7, p.y + a.vy * dt);
-  if (blocked(p.x, y, p.z)) {
+  if (blocked(p.x, y, p.z, boxes)) {
     a.vy = 0;
   } else p.y = y;
   if (p.y === 1.7) a.vy = 0;
 }
-export function shoot(a: Actor, actors: Actor[], now: number): Player | null {
+export function shoot(a: Actor, actors: Actor[], now: number, boxes=ARENA_BOXES): Player | null {
   const p = a.player,
     w = WEAPONS[p.weapon];
   if (
@@ -114,7 +114,7 @@ export function shoot(a: Actor, actors: Actor[], now: number): Player | null {
     ];
   let dist = w.range as number,
     target: Player | null = null;
-  for (const b of ARENA_BOXES)
+  for (const b of boxes)
     dist = Math.min(
       dist,
       rayBox(

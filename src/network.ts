@@ -5,8 +5,8 @@ export class LobbyConnection {
   onMessage: (data: any) => void = () => {};
   onStatus: (status: string) => void = () => {};
   onFailure: () => void = () => {};
-  async create() {
-    const response = await fetch(new URL('/api/lobbies', this.base), {method:'POST'});
+  async create(quarry=false) {
+    const response = await fetch(new URL(quarry?'/api/lobbies?map=quarry':'/api/lobbies', this.base), {method:'POST'});
     if (!response.ok) throw new Error('Lobby konnte nicht erstellt werden. Prüfe deine Verbindung.');
     return (await response.json()).code as string;
   }

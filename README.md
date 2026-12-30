@@ -1,4 +1,4 @@
-# DefFight · Deathfight 1.4
+# DefFight · Deathfight 1.5
 
 [Play online](https://deathfight.maxiprivat.workers.dev/) · [Android releases](https://github.com/Maxihihi/DefFight/releases)
 
@@ -21,3 +21,7 @@ Use JDK 21 and Android SDK 37. Run `npm run build`, then `npx cap sync android`.
 ## Environment assets
 
 [Poly Haven](https://polyhaven.com/license) (CC0) supplied Asphalt 02, Concrete Slab Wall 02, Rusty Painted Metal, Denim Fabric and Industrial Sunset 02 (Pure Sky). Textures ship locally for offline training.
+
+## Quarry 12 and Forward Depot
+
+Choose a map before training or creating a lobby. Quarry codes start with Q. Green crates restore up to 40 HP and amber crates refill the active magazine. Supplies return after 20 seconds. Open Grafik & FPS to adjust resolution, frame cap, shadows, bloom, blur, dust, hit effects and the frame counter.

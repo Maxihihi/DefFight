@@ -2,7 +2,7 @@ import {weather,detail} from './detail';
 import * as T from 'three';
 import {ARENA_BOXES} from '../shared/world';
 
-export function depot(scene:T.Scene,rand:()=>number){
+export function depot(scene:T.Scene,rand:()=>number,boxes=ARENA_BOXES,quarry=false){
   function paint(size:number,draw:(c:CanvasRenderingContext2D)=>void,grain:number){
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=size;
@@ -19,13 +19,13 @@ export function depot(scene:T.Scene,rand:()=>number){
     return map;
   }
   const yard=paint(2048,c=>{
-    c.fillStyle='#777572';c.fillRect(0,0,2048,2048);
+    c.fillStyle=quarry?'#c29770':'#777572';c.fillRect(0,0,2048,2048);
     function stain(x:number,y:number,r:number,color:string){
       const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');
       c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
     }
     for(let i=0;i<950;i++)stain(rand()*2048,rand()*2048,12+rand()*145,i%2?'#362f272d':'#cebea524');
-    for(let i=0;i<2048;i+=164){
+    if(!quarry)for(let i=0;i<2048;i+=164){
       c.fillStyle='#251f1950';c.fillRect(i,0,2,2048);c.fillRect(0,i,2048,2);
     }
     for(const s of [-1,1]){
@@ -45,7 +45,7 @@ export function depot(scene:T.Scene,rand:()=>number){
     for(let i=0;i<45000;i++){
       c.fillStyle=i%3?'#615e5560':'#b8ab9435';c.fillRect(rand()*2048,rand()*2048,rand()*9,rand()*4);
     }
-    for(const b of ARENA_BOXES){
+    for(const b of boxes){
       const x=1024+b.x*24.38,y=1024+b.z*24.38;
       c.shadowColor='#16140f';c.shadowBlur=28;c.fillStyle='#332f29';
       c.fillRect(x-b.w*12.19,y-b.d*12.19,b.w*24.38,b.d*24.38);c.shadowBlur=0;
@@ -92,6 +92,6 @@ export function depot(scene:T.Scene,rand:()=>number){
     return weather(new T.MeshStandardMaterial({map,roughness:.82}),code && !rows?'rusty_painted_metal':'concrete_slab_wall_02',2,.52);
   }
   const skyline=wall('#978f83',12,3,''),factory=wall('#ada696',3,4,'');
-  const walls=ARENA_BOXES.map((b,i)=>wall(b.h>5?'#b4ab96':i%2?'#985139':'#46616a',b.h>5?3:0,4,String(i+1).padStart(2,'0')));
+  const walls=boxes.map((b,i)=>wall(b.h>5?'#b4ab96':quarry?i%2?'#b87833':'#466063':i%2?'#985139':'#46616a',b.h>5?3:0,4,String(i+1).padStart(2,'0')));
   return {skyline,factory,walls};
 }

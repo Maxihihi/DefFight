@@ -1,3 +1,4 @@
+import {drops} from '../shared/supplies';
 import * as T from 'three';
 import {ARENA_BOXES} from '../shared/world';
 import type {Training} from './game';
@@ -30,7 +31,7 @@ export function sectors(scene:T.Scene,game:Training){
   document.body.append(panel);
   const ctx=panel.querySelector('canvas')!.getContext('2d')!;
   const bar=panel.querySelector('div')!;
-  return (g:Training,yaw:number,active:boolean,time:number)=>{
+  return (g:Training,yaw:number,active:boolean,time:number,boxes=ARENA_BOXES,ready:number[]=[])=>{
     group.visible=g.conquest;
     panel.hidden=!active||!g.conquest;
     if(!group.visible)return;
@@ -38,7 +39,13 @@ export function sectors(scene:T.Scene,game:Training){
     const c=ctx;
     c.setTransform(4,0,0,4,180,180);c.clearRect(-45,-45,90,90);
     c.fillStyle='#d5dad74a';
-    for(const b of ARENA_BOXES)c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d);
+    for(const b of boxes)c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d);
+    drops.forEach(({x,z,med},i)=>{
+      if(ready[i]>g.time*1000)return;
+      c.fillStyle=med?'#73ffca':'#ffb142';
+      c.fillRect(x-1,z-.4,2,.8);
+      if(med)c.fillRect(x-.4,z-1,.8,2);
+    });
     let status='Mehrheit halten · Gegner verliert Tickets';
     const chips=g.zones.map((z,i)=>{
       const {cloth,ring}=flags[i];

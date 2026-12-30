@@ -38,6 +38,7 @@ export interface ShotEvent {
   to: [number, number, number];
 }
 export interface Snapshot {
+  loot?:number[];
   type: "state";
   players: Player[];
   score: [number, number];
