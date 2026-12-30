@@ -26,3 +26,35 @@
 
 body:not(.hide-meter) #hud .fps{display:block;color:white;background:#0a1824a8;padding:4px 7px}
 body.touching #hud .fps{top:60px;right:16px}
+
+#battlefield[hidden],#bearing[hidden]{display:none}
+.maps{width:min(360px,100%);display:flex;gap:8px;margin:12px 0}
+.maps button{display:flex;align-items:center;text-align:left;color:#c4cbd2;gap:8px;flex:1;background:#0a1823da;border:1px solid #ffffff44;padding:8px;cursor:pointer;font:bold 13px Arial}
+.maps svg{width:44px;fill:currentColor;background:repeating-linear-gradient(#ffffff0e 0 1px,transparent 1px 9px);border:1px solid #ffffff30}
+.maps small{display:block;font:9px monospace;letter-spacing:1px;margin-bottom:5px}
+.maps button[aria-pressed=true]{color:#ffda8b;border-color:#ffda8b;background:#282722ed;box-shadow:inset 0 -2px #ffda8b}
+.maps button:hover{border-color:white}
+#bearing{width:min(400px,44vw);height:auto;position:fixed;bottom:80px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:2;mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent)}
+#cross i{background:var(--reticle)}
+body:not(.aiming):is([data-reticle="1"],[data-reticle="2"]) #cross i{display:none}
+body:not(.aiming)[data-reticle="1"] #cross:before,body:not(.aiming)[data-reticle="2"] #cross:before{content:'';position:absolute;inset:6.5px;border-radius:50%;background:var(--reticle);box-shadow:0 0 3px #000}
+body:not(.aiming)[data-reticle="2"] #cross:before{inset:1px;background:transparent;border:2px solid var(--reticle)}
+#cross.hit{filter:drop-shadow(0 0 4px #ffbd51);--reticle:#ffbe50}
+@media(max-height:650px){#bearing{bottom:59px;width:min(315px,38vw)}.maps{margin:5px 0}.maps svg{width:32px}.maps button{padding:5px}.hero-stats{display:none}}
+@media(max-width:600px){#bearing{bottom:82px;width:62vw}}
+
+@media(min-width:780px) and (max-height:820px){
+ #menu .menu-layout{padding:10px 0;align-items:center}
+ #menu .hero h1{font-size:clamp(50px,11vh,85px);letter-spacing:-.05em;margin:12px 0}
+ #menu .hero-copy{line-height:1.45;margin:8px 0}
+ #menu .topbar{height:56px;min-height:56px}
+ #menu .side-panel{padding:15px 20px}
+ #menu .side-panel h2{margin:8px 0;font-size:23px}
+ #menu .side-panel p{margin:6px 0;line-height:1.3}
+ #menu .side-panel input,#menu .secondary,#menu .join-row button{height:38px;min-height:38px}
+ #menu .hero-stats,#menu .menu-footer{display:none}
+ #menu #playlist{margin-top:8px}
+ #menu .settings{margin-top:10px;padding-top:5px}
+}
+
+@media(min-height:551px) and (max-height:650px){body:not(.touching) #bearing{bottom:68px}}

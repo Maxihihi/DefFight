@@ -1,4 +1,4 @@
-# DefFight · Deathfight 1.5
+# DefFight · Deathfight 1.6
 
 [Play online](https://deathfight.maxiprivat.workers.dev/) · [Android releases](https://github.com/Maxihihi/DefFight/releases)
 
@@ -25,3 +25,7 @@ Use JDK 21 and Android SDK 37. Run `npm run build`, then `npx cap sync android`.
 ## Quarry 12 and Forward Depot
 
 Choose a map before training or creating a lobby. Quarry codes start with Q. Green crates restore up to 40 HP and amber crates refill the active magazine. Supplies return after 20 seconds. Open Grafik & FPS to adjust resolution, frame cap, shadows, bloom, blur, dust, hit effects and the frame counter.
+
+## Visual settings in 1.6
+
+High and Ultra add depth-based contact shading, color grading and SMAA. Performance skips these passes. The compass tracks objective bearings in Conquest. Grafik & FPS also stores field of view and crosshair preferences. Quarry uses [Rock Face 03](https://polyhaven.com/a/rock_face_03) and [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) from Poly Haven under CC0.

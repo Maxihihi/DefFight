@@ -9,6 +9,11 @@ export function options(apply:()=>void){
     ['bloom','Lichtschein','0:Aus','1:An'],
     ['blur','Bewegungsunschärfe','0:Aus','1:An'],
     ['dust','Staub und Rauch','0:Aus','1:An'],
+    ['ao','Schatten, Farbe & SMAA','0:Aus','1:An'],
+    ['fov','Sichtfeld','60:60°','70:70°','75:75°','80:80°','90:90°','100:100°'],
+    ['reticle','Fadenkreuz','0:Kreuz','1:Punkt','2:Ring'],
+    ['tone','Zielfarbe','0:Weiß','1:Mint','2:Gold','3:Rot'],
+    ['compass','Kompass','1:An','0:Aus'],
     ['blood','Bluteffekte','0:Aus','1:Dezent','2:Normal'],
     ['meter','FPS anzeigen','0:Aus','1:An']
   ];
@@ -20,13 +25,15 @@ export function options(apply:()=>void){
   document.body.append(dialog);
   document.getElementById('tune')!.onclick=()=>dialog.showModal();
   const presets:Record<string,number[]>={
-    low:[.67,0,0,0,0,0],medium:[.85,0,0,0,0,1],high:[1,0,1,1,0,1],ultra:[1.5,0,1,1,1,1]
+    low:[.67,0,0,0,0,0,0],medium:[.85,0,0,0,0,1,0],high:[1,0,1,1,0,1,1],ultra:[1.5,0,1,1,0,1,1]
   };
-  const state:Record<string,number>={blood:2,meter:1};
+  const state:Record<string,number>={blood:2,meter:1,ao:0,fov:75,reticle:0,tone:0,compass:1};
   const controls=Array.from(dialog.querySelectorAll('select'));
   function sync(){
     controls.forEach((select,i)=>select.value=String(state[fields[i][0]]));
     document.body.classList.toggle('hide-meter',!state.meter);
+    document.body.dataset.reticle=String(state.reticle);
+    document.body.style.setProperty('--reticle',['#fff','#65ffbd','#ffd253','#ff553e'][state.tone]);
     localStorage.setItem('df.video',JSON.stringify({preset:menu.value,state}));
   }
   function preset(){
@@ -35,11 +42,11 @@ export function options(apply:()=>void){
   }
   const saved=JSON.parse(localStorage.getItem('df.video')||'null');
   menu.value=saved?.preset??(matchMedia('(pointer:coarse)').matches?'low':'high');
-  if(saved){Object.assign(state,saved.state);sync()}else preset();
+  if(saved){state.ao=presets[menu.value]?.[6]??0;Object.assign(state,saved.state);sync()}else preset();
   menu.onchange=()=>{preset();apply()};
   controls.forEach((select,i)=>select.onchange=()=>{
     state[fields[i][0]]=Number(select.value);
-    if(i<6)menu.value='custom';
+    if(i<7)menu.value='custom';
     sync();apply();
   });
   return state;

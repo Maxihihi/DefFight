@@ -1,3 +1,7 @@
+import {CANYON_BOXES} from '../shared/world';
+import {preview,compass} from './navigation';
+import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
+import {finish as addShading} from './finish';
 import {armory} from './armory';
 import {loot} from './loot';
 import {options} from './options';
@@ -24,12 +28,13 @@ import { ExplosionEffects } from './explosions';
 const el=(id:string)=>document.getElementById(id)!;
 const scene=new T.Scene();scene.background=new T.Color('#081626');scene.fog=new T.Fog('#081626',70,145);
 const camera=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,180);camera.rotation.order='YXZ';
-let renderer:T.WebGLRenderer;try{renderer=new T.WebGLRenderer({antialias:true});}catch(error){el('status').textContent='WebGL ist nicht verfügbar. Bitte Hardwarebeschleunigung aktivieren und einen aktuellen Desktopbrowser nutzen.';throw error;}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.89;document.body.append(renderer.domElement);const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.12,.28,1.8);composer.addPass(bloom);const motionBlur=new AfterimagePass();motionBlur.uniforms['damp'].value=0;composer.addPass(motionBlur);composer.addPass(new OutputPass());let blurReset=true;
+let renderer:T.WebGLRenderer;try{renderer=new T.WebGLRenderer({antialias:true});}catch(error){el('status').textContent='WebGL ist nicht verfügbar. Bitte Hardwarebeschleunigung aktivieren und einen aktuellen Desktopbrowser nutzen.';throw error;}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.89;document.body.append(renderer.domElement);const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));const shading=addShading(composer,camera);const bloom=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.16,.34,1.45);composer.addPass(bloom);const motionBlur=new AfterimagePass();motionBlur.uniforms['damp'].value=0;composer.addPass(motionBlur);composer.addPass(new OutputPass());const aa=new SMAAPass();composer.addPass(aa);let blurReset=true;
 const mapSelect=el('battlefield') as HTMLSelectElement;
 const pickups=loot(scene);
+const refreshPreview=preview(mapSelect),bearing=compass();
 const maps=new Map<string,ReturnType<typeof createArena>>();
 function selectArena(name:string){
-  mapSelect.value=name;
+  mapSelect.value=name;refreshPreview();
   localStorage.setItem('df.arena',name);
   for(const entry of maps.values())scene.remove(entry.scene);
   if(!maps.has(name))maps.set(name,createArena(new T.Scene(),name==='quarry'));
@@ -38,7 +43,7 @@ function selectArena(name:string){
   pickups.supply.ready.fill(0);
   const title=name==='quarry'?'QUARRY 12':'FORWARD DEPOT';
   document.querySelector('.map-label strong')!.textContent=title;
-  document.querySelector('.build-tag')!.textContent='1.5 / '+title;
+  document.querySelector('.build-tag')!.textContent='1.6 / '+title;
   return entry;
 }
 let arena=selectArena(localStorage.getItem('df.arena')==='quarry'?'quarry':'depot');
@@ -47,7 +52,7 @@ mapSelect.onchange=()=>{
   else arena=selectArena(mapSelect.value);
 };
 const audio=new AudioEffects(),network=new LobbyConnection(),explosions=new ExplosionEffects(scene);scene.add(camera);let grenadePending=false;
-let training=new Training(arena.obstacles,'YOU'),players=training.players,me=players[0],mode:'training'|'online'='training',active=false,started=false,time=0,netTime=0,netTick=0,fire=false,weapon=1,lastVisualShot=-1,hitFlash=0,damageFlash=0,fps=60,code='';
+let training=new Training(arena.obstacles,'YOU'),players=training.players,me=players[0],mode:'training'|'online'='training',active=false,started=false,time=0,netTime=0,netTick=0,fire=false,weapon=1,lastVisualShot=-1,hitFlash=0,damageFlash=0,fps=0,code='';
 const hits=hitEffects(scene,()=>video.blood);
 const drawSectors=sectors(scene,training);
 const playlist=el('playlist') as HTMLSelectElement;
@@ -64,12 +69,15 @@ gun.position.x=.29;
 const metal=new T.MeshStandardMaterial({color:0x303433,metalness:.64,roughness:.43});
 const finish=gunBody.material as T.MeshStandardMaterial;
 finish.map=detail('rusty_painted_metal_diff');
-finish.normalScale.setScalar(.32);
+finish.normalScale.setScalar(.56);
 finish.metalness=.42;
 finish.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
     vec3 patina=texture2D(map,vMapUv).rgb;
-    diffuseColor.rgb*=.49+1.7*dot(patina,vec3(.3,.6,.1));`);
+    float grain=texture2D(map,vMapUv*vec2(4.,13.)).g;
+    float rim=1.-smoothstep(.0,.035,min(min(vMapUv.x,1.-vMapUv.x),min(vMapUv.y,1.-vMapUv.y)));
+    diffuseColor.rgb*=.33+1.55*dot(patina,vec3(.3,.6,.1))+.72*grain;
+    diffuseColor.rgb+=rim*(.02+.15*grain);`);
 };
 const sight=new T.Group();
 gun.add(sight);
@@ -181,14 +189,15 @@ function press(code:string){
   if(code==='AimToggle'){aim=!aim;return}
   if(code==='KeyG'&&!keys.has('KeyG')){if(mode==='training')training.throwGrenade(me,camera.getWorldDirection(new T.Vector3()));else grenadePending=true}keys.add(code);if(!active)return;if(/^Digit[1-6]$/.test(code)){weapon=Number(code.slice(-1));audio.play('reload');if(mode==='training'&&weapon!==me.weapon){me.weapon=weapon;me.ammo=0;me.reloadAt=training.time+weapons[weapon-1].reload}}if(code==='KeyR'&&mode==='training'){training.reload(me);audio.play('reload')}}window.addEventListener('blur',()=>{keys.clear();aim=fire=false});
 const video=options(graphics);
-let fast=false,deadline=0;
+let fast=false,deadline=0,frameCount=0,sampleTime=0;
 function graphics(){
   const ratio=Math.min(devicePixelRatio,1.5,2200/Math.max(innerWidth,innerHeight))*video.scale;
   renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled=!!video.shadow;
   bloom.enabled=!!video.bloom;
   motionBlur.enabled=!!video.blur;
-  fast=!video.blur&&!video.bloom;
+  aa.enabled=!!video.ao;
+  fast=!video.blur&&!video.bloom&&!video.ao;
   composer.setPixelRatio(fast ? .25 : ratio);
   deadline=0;blurReset=true;
 }
@@ -231,13 +240,14 @@ function frame(){
   }
   const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05);
   time+=dt;
-  if(elapsed>0)fps=T.MathUtils.lerp(fps,1/elapsed,.05);
+  frameCount++;sampleTime+=elapsed;
+  if(sampleTime>=.5){fps=frameCount/sampleTime;frameCount=sampleTime=0}
   hitFlash=Math.max(0,hitFlash-dt);damageFlash=Math.max(0,damageFlash-dt);if(active&&started){const forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'))+touch.forward,strafe=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+touch.strafe;if(mode==='training'){training.tick(dt);
   for(const player of players){
     const item=pickups.supply.collect(player,training.time*1000);
     if(item&&player===me)pickups.notify(item);
   }if(me.hp>0&&!training.finished){const direction=new T.Vector3(strafe,0,-forward).clampLength(0,1).applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(((keys.has('ShiftLeft')||touch.sprint)?10:6)*dt);move(me,direction.x,direction.z,arena.obstacles);if((tapJump||keys.has('Space'))&&me.y<=1.7)me.vy=7;me.vy-=18*dt;me.y=Math.max(1.7,me.y+me.vy*dt);if(me.y===1.7)me.vy=0;if((tapFire||fire)&&training.shoot(me,camera.getWorldDirection(new T.Vector3()))){lastVisualShot=time;audio.play('shot',weapon)}}tapFire=tapJump=false}else {netTick+=dt;if(netTick>=.05){netTick%=.05;network.send({type:'input',forward,strafe,jump:tapJump||keys.has('Space'),sprint:(keys.has('ShiftLeft')||touch.sprint),yaw:camera.rotation.y,pitch:camera.rotation.x,fire:fire||tapFire,weapon,reload:tapReload||keys.has('KeyR'),grenade:grenadePending});grenadePending=false;tapFire=tapJump=tapReload=false;}if(fire&&me.hp>0&&me.ammo>0&&time-lastVisualShot>weapons[weapon-1].interval){lastVisualShot=time;audio.play('shot',weapon)}}if(mode==='training'||Math.hypot(me.x-camera.position.x,me.z-camera.position.z)>2.5)camera.position.set(me.x,me.y,me.z);
-else camera.position.lerp(viewTarget.set(me.x,me.y,me.z),1-Math.exp(-dt*30));}else if(!started){camera.position.set(Math.sin(time*.06)*36,20,Math.cos(time*.06)*36);camera.lookAt(0,2,0)}
+else camera.position.lerp(viewTarget.set(me.x,me.y,me.z),1-Math.exp(-dt*30));}else if(!started){camera.position.set(Math.sin(time*.046+.42)*35,12,Math.cos(time*.046+.42)*35);camera.lookAt(0,4,0)}
 for(const p of players){if(p.id===me.id)continue;let model=models.get(p.id);if(!model){model=robot(p.team);models.set(p.id,model)}model.visible=p.hp>0;animateSoldier(model,p,dt,time,mode==='online',mode==='online'?netTime:training.time);}for(const [id,m]of models)if(!players.some(p=>p.id===id)){m.visible=false;}
 for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;(e.line.material as T.LineBasicMaterial).opacity=e.life/.12;if(e.life<=0){scene.remove(e.line);e.line.geometry.dispose();(e.line.material as T.Material).dispose();effects.splice(i,1)}}equip();gun.visible=active&&me.hp>0;
   const targetZoom=active&&!motion.throwing&&aim&&me.hp>0&&me.reloadAt<=(mode==='training'?training.time:netTime)?1:0;
@@ -245,7 +255,7 @@ for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;(e.line.mater
   dot.visible=zoom<.05&&!targetZoom;
   zoom=T.MathUtils.damp(zoom,targetZoom,18,dt);
   if(Math.abs(zoom-targetZoom)<.001)zoom=targetZoom;
-  const fov=75-zoom*[26,23,48,20,24,17][weapon-1];
+  const fov=T.MathUtils.lerp(video.fov,Math.min(video.fov-8,75-[26,23,48,20,24,17][weapon-1]),zoom);
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   const remaining=mode==='training'?me.reloadAt-training.time:(me.reloadAt-netTime)/1000;
   const kick=motion.update(camera,me,weapon,remaining,dt,time,zoom,time-lastVisualShot,active);
@@ -253,10 +263,11 @@ for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;(e.line.mater
   document.body.classList.toggle('scoped',zoom>.85&&weapon===3);
   fittings(weapon,time-lastVisualShot,zoom);
   gunBody.scale.set(weapon===2?1.4:1,weapon===2?1.2:1,weapon===3?1.3:1);gunBarrel.scale.set(weapon===2?1.6:1,weapon===2?1.6:1,weapon===3?1.9:1);gunBarrel.position.z=weapon===3?-.58:-.42;scope.visible=weapon===3&&zoom<.5;sight.visible=!scope.visible&&(weapon!==6||zoom>.4);if(weapon===3&&zoom>.85)gun.visible=false;muzzle.color.setHex(0xffb77d);muzzle.intensity=kick*3;(strip.material as T.MeshStandardMaterial).color.setHex(0xa6afa4);drawSectors(training,camera.rotation.y,active,time,arena.boxes,pickups.supply.ready);
+  bearing(active&&!!video.compass&&zoom<.6,me,camera.rotation.y,training);
   arena.update(time,!!video.dust);
   const world=arena.scene;
   scene.background=world.background;scene.environment=world.environment;
   scene.backgroundIntensity=world.backgroundIntensity;scene.environmentIntensity=world.environmentIntensity;
   scene.fog=world.fog;
   pickups.update(mode==='training'?training.time*1000:netTime,time,active);
-  explosions.update(dt);hits.update(dt,active);motionBlur.uniforms['damp'].value=blurReset||zoom>.01 ? 0 : (active ? .18 : 0);blurReset=false;hudTimer+=dt;if(hudTimer>.1){updateHud();hudTimer=0}if(fast)renderer.render(scene,camera);else composer.render()}frame();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);graphics()});
+  explosions.update(dt);hits.update(dt,active);motionBlur.uniforms['damp'].value=blurReset||zoom>.01 ? 0 : (active ? .18 : 0);blurReset=false;hudTimer+=dt;if(hudTimer>.1){updateHud();hudTimer=0}shading(!!video.ao,arena.boxes===CANYON_BOXES);if(fast)renderer.render(scene,camera);else composer.render()}frame();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);graphics()});

@@ -45,6 +45,12 @@ export function depot(scene:T.Scene,rand:()=>number,boxes=ARENA_BOXES,quarry=fal
     for(let i=0;i<45000;i++){
       c.fillStyle=i%3?'#615e5560':'#b8ab9435';c.fillRect(rand()*2048,rand()*2048,rand()*9,rand()*4);
     }
+    // Broken patches of grit collect at the road edges.
+    for(let i=0;i<1400;i++){
+      const x=rand()*2048,y=rand()*2048;
+      if(Math.abs(x-1024)<280&&rand()<.75)continue;
+      stain(x,y,rand()*50+3,quarry?'#6a36191f':'#16181421');
+    }
     for(const b of boxes){
       const x=1024+b.x*24.38,y=1024+b.z*24.38;
       c.shadowColor='#16140f';c.shadowBlur=28;c.fillStyle='#332f29';
@@ -52,7 +58,7 @@ export function depot(scene:T.Scene,rand:()=>number,boxes=ARENA_BOXES,quarry=fal
     }
   },44);
   const surface=new T.Mesh(new T.PlaneGeometry(84,84),new T.MeshStandardMaterial({map:yard,roughness:1,roughnessMap:detail("asphalt_02_rough",14)}));
-  weather(surface.material,'asphalt_02',14,.82);
+  weather(surface.material,quarry?'rocky_terrain_02':'asphalt_02',quarry?19:14,quarry?1.15:.88);
   surface.rotation.x=-Math.PI/2;surface.receiveShadow=true;surface.position.y=.003;scene.add(surface);
 
   function wall(base:string,rows:number,cols:number,code:string){

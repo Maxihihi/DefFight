@@ -49,7 +49,7 @@
 @media(pointer:coarse){#menu{padding:max(0px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left))}#menu input,#menu select{font-size:16px}#menu .controls{display:none}}
 
 
-body>canvas{position:fixed;inset:0;width:100vw!important;height:100dvh!important}
+body>canvas:not(#bearing){position:fixed;inset:0;width:100vw!important;height:100dvh!important}
 #touch-help{display:none}
 @media(pointer:coarse){#touch-help{display:block}}
 body:has(#input-mode option[value=touch]:checked) #touch-help{display:block}
