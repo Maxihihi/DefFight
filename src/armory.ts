@@ -31,6 +31,20 @@ export function armory(body:T.Object3D,magazine:T.Object3D){
     panel(-.132,-.063,z,.003,.004,.014);
   }
   panel(-.123,-.071,.153,.005,.004,.14,0xb0925a);
+  for(const side of [-1,1]){
+    panel(side*.088,.102,.017,.024,.016,.59,0x434a4b);
+    for(let i=0;i<14;i++){
+      panel(side*.088,.112,.29-i*.04,.019,.01,.024,i%4?dark:steel);
+    }
+    for(const z of [.21,.27,-.11]){
+      part(new T.CylinderGeometry(.009,.009,.006,6),side*.062,.102,z,0x949080);
+      panel(side*.062,.106,z,.011,.002,.003);
+    }
+  }
+  panel(-.127,-.02,.261,.013,.046,.048,0x181e1c);
+  part(new T.CylinderGeometry(.015,.015,.022,18).rotateZ(Math.PI/2),-.14,-.02,.261,steel);
+  panel(-.154,-.02,.261,.006,.004,.019,0x111418);
+  panel(-.125,.06,-.045,.012,.018,.042,0xe68c47);
   bake(body);
   panel(-.142,.013,-.146,.025,.023,.067,steel);
   panel(-.16,.013,-.146,.028,.034,.027);

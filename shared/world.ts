@@ -60,7 +60,7 @@ export function blocked(x: number, y: number, z: number, boxes=ARENA_BOXES) {
   );
 }
 export function spawn(team: number, index = 0) {
-  return { x: ((index % 4) - 1.5) * 3, y: 1.7, z: team === 0 ? 30 : -30 };
+  return { x: ((index % 4) - 1.5) * 3, y: 1.7, z: (team === 0 ? 1 : -1)*(index<4?30:33) };
 }
 export function rayBox(o: number[], d: number[], min: number[], max: number[]) {
   let lo = 0,

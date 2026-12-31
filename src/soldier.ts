@@ -11,6 +11,7 @@ export function createSoldier(team:number){
   model.userData.leftLeg=model.getObjectByName('left');
   model.userData.rightLeg=model.getObjectByName('right');
   model.userData.torso=model.getObjectByName('torso');
+  model.userData.arms=[model.getObjectByName('arm-1'),model.getObjectByName('arm1')];
   model.userData.equipment=model.getObjectByName('equipment');
   model.userData.gait=model.userData.phase=0;
   return model;
@@ -70,17 +71,24 @@ function build(team:number){
     box(root,.055,.46,.05,side*.155,1.22,.34,dark);
     box(root,.09,.21,.08,side*.174,1.37,-.185,dark);
     const shoulder=new T.Vector3(side*.32,1.355,0);
+    const arm=new T.Group();arm.name='arm'+side;arm.position.copy(shoulder);root.add(arm);
     const elbow=new T.Vector3(side*.395,1.067,side>0?-.159:-.314);
     const hand=new T.Vector3(side>0?.146:.083,1.255,side>0?-.348:-.682);
     function link(a:T.Vector3,b:T.Vector3,r:number,mat:T.Material){
       const center=a.clone().lerp(b,.5);
-      const part=cylinder(root,r,r*.86,a.distanceTo(b)+.068,center.x,center.y,center.z,mat);
+      const part=cylinder(arm,r,r*.86,a.distanceTo(b)+.068,center.x,center.y,center.z,mat);
+      part.position.sub(shoulder);
       part.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),a.clone().sub(b).normalize());
     }
     link(shoulder,elbow,.111,cloth);
     link(shoulder.clone().lerp(elbow,.24),shoulder.clone().lerp(elbow,.34),.118,trim);
     link(elbow,hand,.095,cloth);
-    box(root,.145,.145,.162,hand.x,hand.y,hand.z,dark);
+    box(arm,.145,.145,.162,hand.x,hand.y,hand.z,dark).position.sub(shoulder);
+    box(arm,.164,.155,.16,0,0,0,armor);
+    box(arm,.152,.124,.16,elbow.x,elbow.y,elbow.z,armor).position.sub(shoulder);
+    box(root,.065,.114,.05,side*.17,1.33,.369,armor);
+    box(root,.058,.022,.055,side*.17,1.33,.375,trim);
+    for(let n=0;n<3;n++)box(root,.04,.025,.018,side*.09,1.65-n*.03,-.218,armor);
     const leg=new T.Group();leg.position.set(side*.17,.76,0);root.add(leg);
     cylinder(leg,.16,.13,.42,0,-.2,0,cloth);
     box(leg,.26,.22,.23,0,-.16,-.04,armor);
@@ -99,8 +107,12 @@ function build(team:number){
   weapon.children[1].name='tube';
   weapon.children[2].name='optic';
   weapon.children[3].name='magazine';
+  box(root,.232,.21,.076,0,1.12,.352,cloth);
+  box(root,.25,.058,.1,0,1.204,.354,armor);
+  cylinder(root,.012,.014,.43,-.234,1.48,.26,dark);
+  box(root,.09,.19,.09,-.23,1.285,.255,dark);
   // Batch fixed parts per material while keeping the two leg pivots independent.
-  for(const group of [root,root.getObjectByName('left')!,root.getObjectByName('right')!]){
+  for(const group of [root,root.getObjectByName('arm1')!,root.getObjectByName('arm-1')!,root.getObjectByName('left')!,root.getObjectByName('right')!]){
     const batches=new Map<T.Material,T.BufferGeometry[]>();
     for(const child of [...group.children]){
       if(!(child instanceof T.Mesh))continue;

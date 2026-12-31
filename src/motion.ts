@@ -34,7 +34,7 @@ export class ViewMotion {
       this.weapon=weapon;
       return 0;
     }
-    const grounded=p.y<1.73;
+    const grounded=p.grounded??(p.y<1.73);
     if(this.inAir&&grounded)this.landing=0;
     this.inAir=!grounded;
     this.landing+=dt;
@@ -87,18 +87,24 @@ export function animateSoldier(model:T.Group,p:Fighter,dt:number,time:number,onl
   rig.ready=p.hp>0;
   if(!rig.ready)return;
   const distance=snap?0:Math.hypot(dx,dz)*alpha;
-  const airborne=p.y>1.75;
+  const airborne=!(p.grounded??(p.y<=1.75));
   rig.gait=damp(rig.gait,airborne?0:Math.min(1,distance/Math.max(.001,dt*3)),13,dt);
   rig.phase+=distance*2.8;
   const stride=Math.sin(rig.phase)*rig.gait;
+  const climbing=p.climbing?Math.sin(time*10):0;
+  rig.equipment.visible=!p.climbing;
+  for(let i=0;i<2;i++){
+    const arm=rig.arms[i];
+    arm.rotation.x=damp(arm.rotation.x,p.climbing?1.04+(i?1:-1)*climbing*.58:0,16,dt);
+  }
   const side=(dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw))/Math.max(.001,Math.hypot(dx,dz));
   const forward=(-dx*Math.sin(p.yaw)-dz*Math.cos(p.yaw))/Math.max(.001,Math.hypot(dx,dz));
   for(const sign of [-1,1]){
     const leg=sign<0?rig.leftLeg:rig.rightLeg;
     const bend=.06+Math.max(0,sign*Math.cos(rig.phase))*.75*rig.gait;
-    leg.rotation.x=damp(leg.rotation.x,airborne?.45+sign*.35:sign*stride*forward*.63+bend*.48,22,dt);
+    leg.rotation.x=damp(leg.rotation.x,p.climbing?.5+sign*climbing*.45:airborne?.45+sign*.35:sign*stride*forward*.63+bend*.48,22,dt);
     leg.rotation.z=damp(leg.rotation.z,sign*side*stride*.46,18,dt);
-    leg.children[0].rotation.x=damp(leg.children[0].rotation.x,airborne?-.95:-bend,24,dt);
+    leg.children[0].rotation.x=damp(leg.children[0].rotation.x,p.climbing?-.9-sign*climbing*.55:airborne?-.95:-bend,24,dt);
   }
   const remaining=(p.reloadAt-now)/(online?1000:1);
   const reload=Math.sin(Math.PI*clamp(remaining/weapons[p.weapon-1].reload,0,1));

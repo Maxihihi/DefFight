@@ -13,11 +13,14 @@ test('pickups and objectives are outside cover in both layouts',()=>{
 test('only one player collects and cooldown lasts 20 seconds',()=>{
   const supply=new Supplies();
   const a={...drops[0],y:1.7,weapon:1,hp:85,ammo:2,reloadAt:0},b={...a};
-  assert.equal(supply.collect(a,10),'Medkit');
+  assert.equal(supply.collect(a,0),undefined);
+  assert.equal(supply.collect(a,10,true),undefined);
+  assert.equal(supply.collect(a,660,true),'Medkit');
   assert.equal(a.hp,100);
-  assert.equal(supply.collect(b,10),undefined);
-  assert.equal(supply.collect(b,20009),undefined);
-  assert.equal(supply.collect(b,20010),'Medkit');
+  assert.equal(supply.collect(b,660,true),undefined);
+  assert.equal(supply.collect(b,20659,true),undefined);
+  assert.equal(supply.collect(b,20660,true),undefined);
+  assert.equal(supply.collect(b,21310,true),'Medkit');
   Object.assign(a,drops[2]);
   assert.equal(supply.collect(a,20011),'Magazin voll');
   assert.equal(a.ammo,30);

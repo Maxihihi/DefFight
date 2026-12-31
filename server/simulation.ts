@@ -1,4 +1,5 @@
-import { ARENA_BOXES, WEAPONS, blocked, spawn, rayBox } from "../shared/world";
+import {geometry,travel} from '../shared/traversal';
+import { ARENA_BOXES, WEAPONS, spawn, rayBox } from "../shared/world";
 import type { Input, Player } from "../shared/protocol";
 export interface Actor {
   player: Player;
@@ -34,12 +35,12 @@ export function makePlayer(
     invulnerableUntil: now + 2000,
   };
 }
-export function stepActor(a: Actor, dt: number, now: number, boxes=ARENA_BOXES) {
+export function stepActor(a: Actor, dt: number, now: number, layout=geometry(ARENA_BOXES)) {
   const p = a.player;
   if (p.hp <= 0) {
     if (now >= p.respawnAt) {
       Object.assign(p, spawn(p.team), {
-        hp: 100,
+        hp: 100,climbing:0,grounded:true,
         respawnAt: 0,
         ammo: WEAPONS[p.weapon].ammo,
         reloadAt: 0,
@@ -54,6 +55,7 @@ export function stepActor(a: Actor, dt: number, now: number, boxes=ARENA_BOXES) 
     p.ammo = WEAPONS[p.weapon].ammo;
     p.reloadAt = 0;
   }
+  let mx=0,mz=0;
   if (input) {
     p.yaw = input.yaw;
     p.pitch = input.pitch;
@@ -76,23 +78,17 @@ export function stepActor(a: Actor, dt: number, now: number, boxes=ARENA_BOXES) 
           length) *
         speed *
         dt;
-    if (!blocked(p.x + dx, p.y, p.z, boxes)) p.x += dx;
-    if (!blocked(p.x, p.y, p.z + dz, boxes)) p.z += dz;
-    if (input.jump && !a.lastJump && p.y <= 1.701) a.vy = 7;
-    a.lastJump = input.jump;
+    mx=dx;mz=dz;
   }
-  a.vy -= 18 * dt;
-  const y = Math.max(1.7, p.y + a.vy * dt);
-  if (blocked(p.x, y, p.z, boxes)) {
-    a.vy = 0;
-  } else p.y = y;
-  if (p.y === 1.7) a.vy = 0;
+  a.vy=travel(p,a.vy,mx,mz,dt,!!input?.jump&&!a.lastJump,layout);
+  a.lastJump=!!input?.jump;
 }
 export function shoot(a: Actor, actors: Actor[], now: number, boxes=ARENA_BOXES): Player | null {
   const p = a.player,
     w = WEAPONS[p.weapon];
   if (
     p.hp <= 0 ||
+    p.climbing ||
     !a.input?.fire ||
     now - a.lastInput > 300 ||
     p.reloadAt ||

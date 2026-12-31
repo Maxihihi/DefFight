@@ -6,11 +6,13 @@ export function bindings(press:(action:string)=>void,release:(action:string)=>vo
     Space:'Springen',KeyR:'Nachladen',KeyG:'Granate',Tab:'Rangliste',Mouse0:'Feuern',Mouse2:'Zielen (halten)'
   };
   weapons.forEach((w,i)=>actions['Digit'+(i+1)]=w.name);
+  actions.KeyE='Medkit öffnen';
   const defaults=Object.keys(actions);
   const storage='deathfight.bindings.v1';
   let codes=defaults.slice();
   try{
     const saved=JSON.parse(localStorage.getItem(storage)||'null');
+    if(Array.isArray(saved)&&saved.length===defaults.length-1)saved.push(['KeyE','KeyF','KeyH',...defaults].find(c=>!saved.includes(c)));
     if(Array.isArray(saved)&&saved.length===defaults.length&&saved.every(c=>typeof c==='string'&&c!=='Escape')&&new Set(saved).size===saved.length)codes=saved;
   }catch{}
   const dialog=document.createElement('dialog');

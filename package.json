@@ -1,6 +1,6 @@
 {
   "name": "deathfight",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Three.js arena shooter prototype with local bots and Cloudflare multiplayer",
   "main": "index.js",
   "scripts": {
@@ -8,7 +8,7 @@
     "build": "vite build",
     "check": "tsc --noEmit",
     "worker": "wrangler dev",
-    "test:game": "node --import tsx --test tests/game.test.ts",
+    "test:game": "node --import tsx --test tests/*.test.ts",
     "test:server": "node --import tsx --test server/tests/*.test.ts",
     "test": "npm run check && npm run test:game && npm run test:server && npm run build"
   },

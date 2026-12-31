@@ -8,11 +8,13 @@ export interface Input {
   sprint: boolean;
   jump: boolean;
   fire: boolean;
+  use?:boolean;
   grenade?: boolean;
   reload: boolean;
   weapon: WeaponId;
 }
 export interface Player {
+  climbing?:number;grounded?:boolean;
   id: string;
   name: string;
   team: 0 | 1;
@@ -64,6 +66,7 @@ export function parseInput(value: unknown): Input | null {
     sprint: p.sprint === true,
     jump: p.jump === true,
     fire: p.fire === true,
+    use:p.use===true,
     grenade: p.grenade === true,
     reload: p.reload === true,
     weapon: p.weapon as WeaponId,

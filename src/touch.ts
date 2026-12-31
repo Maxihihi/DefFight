@@ -15,6 +15,7 @@ export function touchControls(actions:Actions){
   layer.id='touch';layer.hidden=true;
   layer.innerHTML=`
     <div id="stick" data-action="move"><i></i></div>
+    <button hidden id="use-kit" data-action="KeyE">Öffnen</button>
     <button data-action="pause" aria-label="Pause">Ⅱ</button>
     <button data-action="Tab">Ränge</button>
     <button data-action="KeyG">Granate</button>

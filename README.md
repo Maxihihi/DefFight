@@ -1,4 +1,4 @@
-# DefFight · Deathfight 1.7
+# DefFight · Deathfight 1.8
 
 [Play online](https://deathfight.maxiprivat.workers.dev/) · [Android releases](https://github.com/Maxihihi/DefFight/releases)
 
@@ -33,3 +33,7 @@ High and Ultra add depth-based contact shading, color grading and SMAA. Performa
 ## Impact effects in 1.7
 
 Glass and base panels break on both maps. The building shell remains solid. A running lobby keeps a list of broken panels for new arrivals. Scorch marks and particles are local, bounded effects. All six weapons appear in bot matches.
+
+## Rooftops in 1.8
+
+Approach either yellow ladder on a warehouse and press jump to climb. Jump while moving through open side windows. Hold E or the contextual touch button for 0.65 seconds near a green case when hurt. The server checks range and hold time. Ammo stays automatic. Bots use shared navigation fields and rooftop positions. Ultra adds depth-tested light shafts.

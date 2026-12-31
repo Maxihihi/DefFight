@@ -59,6 +59,20 @@ export function depot(scene:T.Scene,rand:()=>number,boxes=ARENA_BOXES,quarry=fal
   },44);
   const surface=new T.Mesh(new T.PlaneGeometry(84,84),new T.MeshStandardMaterial({map:yard,roughness:1,roughnessMap:detail("asphalt_02_rough",14)}));
   weather(surface.material,quarry?'rocky_terrain_02':'asphalt_02',quarry?19:14,quarry?1.15:.88);
+  if(!quarry){
+    const asphalt=surface.material.onBeforeCompile;
+    surface.material.onBeforeCompile=(shader,renderer)=>{
+      asphalt.call(surface.material,shader,renderer);
+      shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+        #include <roughnessmap_fragment>
+        float wet=smoothstep(.085,.18,texture2D(uGrain,vMapUv*2.7).g);
+        wet*=smoothstep(.2,.8,sin(vMapUv.y*47.+vMapUv.x*7.)*.5+.5);
+        diffuseColor.rgb*=1.-.44*wet;
+        roughnessFactor=mix(roughnessFactor,.18,.9*wet);`).replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        normal=normalize(mix(normal,nonPerturbedNormal,.78*wet));`);
+    };
+  }
   surface.rotation.x=-Math.PI/2;surface.receiveShadow=true;surface.position.y=.003;scene.add(surface);
 
   function wall(base:string,rows:number,cols:number,code:string){

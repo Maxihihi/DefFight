@@ -1,3 +1,4 @@
+import {detail} from './detail';
 import * as T from 'three';
 import {panels,breaks} from '../shared/damage';
 import type {ARENA_BOXES} from '../shared/world';
@@ -51,6 +52,16 @@ export function destruction(scene:T.Scene,boxes:typeof ARENA_BOXES){
   const object=new T.Object3D();
   const skin=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({
     roughness:.23,metalness:.48}),faces.length);
+  skin.material.normalMap=detail('rusty_painted_metal_nor_gl');
+  skin.material.normalScale.set(.028,.028);
+  skin.material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      float streak=texture2D(normalMap,vNormalMapUv*vec2(4.,.55)).r;
+      float grime=smoothstep(.35,.72,streak)*(.76-.54*vNormalMapUv.y);
+      roughnessFactor+=.38*grime;
+      diffuseColor.rgb*=.55+.58*vNormalMapUv.y-.3*grime;`);
+  };
   const backing=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({
     roughness:.89,map:exposedFrame()}),faces.length);
   const marks=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({
@@ -121,7 +132,7 @@ export function destruction(scene:T.Scene,boxes:typeof ARENA_BOXES){
   function impact(p:T.Vector3,blast:boolean){
     const {x,y,z}=p;
     for(let i=0;i<faces.length;i++)if(!broken.has(i)&&breaks(faces[i],x,y,z,blast))destroy(i,true);
-    if(blast)mark(x,.015,z,0,1,0,4.6);
+    if(blast)mark(x,y-.235,z,0,1,0,4.6);
     for(const b of boxes){
       const dx=x-b.x,dz=z-b.z;
       const ex=Math.abs(dx)-b.w/2,ez=Math.abs(dz)-b.d/2;

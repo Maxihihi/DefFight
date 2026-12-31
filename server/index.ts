@@ -1,3 +1,4 @@
+import {geometry} from '../shared/traversal';
 import {landing,panels,breaks} from '../shared/damage';
 import {Supplies} from '../shared/supplies';
 import { DurableObject } from "cloudflare:workers";
@@ -18,6 +19,7 @@ export class ArenaLobby extends DurableObject<Env> {
     }
   }
   private boxes=ARENA_BOXES;
+  private layout=geometry(ARENA_BOXES);
   private supplies=new Supplies();
   private actors = new Map<WebSocket, Actor>();
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -55,7 +57,7 @@ export class ArenaLobby extends DurableObject<Env> {
       .exec<{ value: string }>("SELECT value FROM metadata WHERE key='code'")
       .toArray()[0]?.value;
     this.boxes=code?.startsWith("Q")?CANYON_BOXES:ARENA_BOXES;
-    this.faces=panels(this.boxes);
+    this.faces=panels(this.boxes);this.layout=geometry(this.boxes);
     if (!code) return new Response("Lobby nicht gefunden", { status: 404 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
       return new Response("WebSocket erforderlich", { status: 426 });
@@ -123,16 +125,16 @@ export class ArenaLobby extends DurableObject<Env> {
       dt = Math.min(0.1, (now - this.lastTick) / 1000);
     this.lastTick = now;
     const all = [...this.actors.values()];
-    for (const a of all) stepActor(a, dt, now,this.boxes);
+    for (const a of all) stepActor(a, dt, now,this.layout);
     for(const [ws,a] of this.actors){
-      const item=this.supplies.collect(a.player,now);
+      const item=this.supplies.collect(a.player,now,!!a.input?.use&&now-a.lastInput<300);
       if(item)try{ws.send(JSON.stringify({type:'pickup',item}))}catch{this.remove(ws)}
     }
-    for (const a of all){const p=a.player,pressed=!!a.input?.grenade&&now-a.lastInput<300;if(pressed&&!a.lastGrenadeButton&&p.hp>0&&now-(a.lastGrenade??0)>7000){a.lastGrenade=now;const to=landing(p.x,p.z,-Math.sin(p.yaw),-Math.cos(p.yaw),this.boxes);this.grenades.push({owner:a,point:to,at:now+900});this.broadcastEvent({type:'grenade',from:[p.x,p.y,p.z],to,team:p.team})}a.lastGrenadeButton=pressed}
-    for(let i=this.grenades.length-1;i>=0;i--){const g=this.grenades[i];if(now<g.at)continue;this.damage(g.point,true);this.broadcastEvent({type:'explosion',point:g.point});for(const a of all){const q=a.player;if(q.hp<=0||q.team===g.owner.player.team||q.invulnerableUntil>now)continue;const end=[q.x,q.y-.8,q.z],delta=end.map((v,j)=>v-g.point[j]),dist=Math.hypot(...delta);if(dist>=6)continue;const dir=delta.map(v=>v/Math.max(.001,dist));if(this.boxes.some(b=>rayBox(g.point,dir,[b.x-b.w/2,b.y-b.h/2,b.z-b.d/2],[b.x+b.w/2,b.y+b.h/2,b.z+b.d/2])<dist))continue;q.hp=Math.max(0,q.hp-Math.ceil(110*(1-dist/6)));if(!q.hp){q.deaths++;q.respawnAt=now+3000;g.owner.player.kills++;this.score[g.owner.player.team]++;this.persist(g.owner);this.persist(a);this.ctx.storage.sql.exec("INSERT OR REPLACE INTO metadata VALUES ('score',?)",JSON.stringify(this.score))}}this.grenades.splice(i,1)}
+    for (const a of all){const p=a.player,pressed=!!a.input?.grenade&&now-a.lastInput<300;if(pressed&&!p.climbing&&!a.lastGrenadeButton&&p.hp>0&&now-(a.lastGrenade??0)>7000){a.lastGrenade=now;const to=landing(p.x,p.z,-Math.sin(p.yaw),-Math.cos(p.yaw),this.layout.solids,p.y);this.grenades.push({owner:a,point:to,at:now+900});this.broadcastEvent({type:'grenade',from:[p.x,p.y,p.z],to,team:p.team})}a.lastGrenadeButton=pressed}
+    for(let i=this.grenades.length-1;i>=0;i--){const g=this.grenades[i];if(now<g.at)continue;this.damage(g.point,true);this.broadcastEvent({type:'explosion',point:g.point});for(const a of all){const q=a.player;if(q.hp<=0||q.team===g.owner.player.team||q.invulnerableUntil>now)continue;const end=[q.x,q.y-.8,q.z],delta=end.map((v,j)=>v-g.point[j]),dist=Math.hypot(...delta);if(dist>=6)continue;const dir=delta.map(v=>v/Math.max(.001,dist));if(this.layout.solids.some(b=>rayBox(g.point,dir,[b.x-b.w/2,b.y-b.h/2,b.z-b.d/2],[b.x+b.w/2,b.y+b.h/2,b.z+b.d/2])<dist))continue;q.hp=Math.max(0,q.hp-Math.ceil(110*(1-dist/6)));if(!q.hp){q.deaths++;q.respawnAt=now+3000;g.owner.player.kills++;this.score[g.owner.player.team]++;this.persist(g.owner);this.persist(a);this.ctx.storage.sql.exec("INSERT OR REPLACE INTO metadata VALUES ('score',?)",JSON.stringify(this.score))}}this.grenades.splice(i,1)}
     for (const a of all) {
       const previousShot = a.lastShot;
-      const target = shoot(a, all, now,this.boxes);
+      const target = shoot(a, all, now,this.layout.solids);
       if (a.lastShot !== previousShot) this.broadcastShot(a, all);
       if (target?.hp === 0) {
         this.score[a.player.team]++;
@@ -224,7 +226,7 @@ export class ArenaLobby extends DurableObject<Env> {
         -Math.cos(p.yaw) * Math.cos(p.pitch),
       ];
     let dist = WEAPONS[p.weapon].range as number;
-    for (const b of this.boxes)
+    for (const b of this.layout.solids)
       dist = Math.min(
         dist,
         rayBox(
