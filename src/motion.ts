@@ -103,7 +103,7 @@ export function animateSoldier(model:T.Group,p:Fighter,dt:number,time:number,onl
     const leg=sign<0?rig.leftLeg:rig.rightLeg;
     const bend=.06+Math.max(0,sign*Math.cos(rig.phase))*.75*rig.gait;
     leg.rotation.x=damp(leg.rotation.x,p.climbing?.5+sign*climbing*.45:airborne?.45+sign*.35:sign*stride*forward*.63+bend*.48,22,dt);
-    leg.rotation.z=damp(leg.rotation.z,sign*side*stride*.46,18,dt);
+    leg.rotation.z=damp(leg.rotation.z,sign*(.09+side*stride*.4),18,dt);
     leg.children[0].rotation.x=damp(leg.children[0].rotation.x,p.climbing?-.9-sign*climbing*.55:airborne?-.95:-bend,24,dt);
   }
   const remaining=(p.reloadAt-now)/(online?1000:1);
@@ -112,6 +112,9 @@ export function animateSoldier(model:T.Group,p:Fighter,dt:number,time:number,onl
   const recoilPose=shotAge<.3?Math.sin(shotAge*28)*Math.exp(-shotAge*17):0;
   if(rig.airborne&&!airborne)rig.landed=time;
   rig.airborne=airborne;
+
+  rig.stance.rotation.x=damp(rig.stance.rotation.x,p.climbing?0:-.19-.11*rig.gait+.19*Math.exp(-Math.max(0,shotAge)*3)+.21*reload,12,dt);
+  rig.head.rotation.set(clamp(p.pitch,-.45,.45)*.38+.09*rig.gait-.2*reload,clamp(Math.sin(delta)*.35,-.28,.28)-stride*.06,.035*stride);
   const land=time-(rig.landed??-1);
   const compression=land<.35?Math.sin(land*17)*Math.exp(-land*10):0;
   rig.torso.position.z=.09*recoilPose;

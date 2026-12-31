@@ -44,10 +44,13 @@ export function finish(composer:EffectComposer,camera:T.PerspectiveCamera){
           ao+=smoothstep(.06,.68,x+y)*(1.-smoothstep(.75,1.9,max(abs(x),abs(y))));
         }
       }
-      rgb*=1.-ao*.064;
+      rgb*=1.-ao*.073;
       vec3 tint=mix(vec3(.78,.97,1.13),vec3(.95,.94,1.02),desert);
       float l=dot(rgb,vec3(.2126,.7152,.0722));
-      rgb=mix(vec3(l),rgb,.91)*mix(tint,vec3(1.09,1.02,.96),smoothstep(.045,.65,l));
+      rgb=mix(vec3(l),rgb,1.01)*mix(tint,vec3(1.09,1.02,.96),smoothstep(.045,.65,l));
+
+      vec2 frame=coord*(1.-coord);
+      rgb*=.86+.14*smoothstep(0.,.042,frame.x*frame.y);
       if(sunScreen.z>0.&&z>1.3){
         vec2 delta=sunScreen.xy-coord;
         float scatter=0.;

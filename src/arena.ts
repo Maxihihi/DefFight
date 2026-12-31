@@ -41,10 +41,10 @@ export function createArena(scene:T.Scene,quarry=false){
   const fixture=new T.MeshStandardMaterial({color:0xfff5dc,emissive:0xffe6bf,emissiveIntensity:2});
   const geo=new T.BoxGeometry(1,1,1);
   function box(x:number,y:number,z:number,w:number,h:number,d:number,mat:T.Material,cast=true){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m}
-  scene.add(new T.HemisphereLight(0xe4eff1,0x8e958b,1.08));
+  scene.add(new T.HemisphereLight(0xd1e4ff,0x988978,.89));
   scene.add(new T.AmbientLight(0xe2e4de,.12));
-  const sun=new T.DirectionalLight(0xffd69f,4.85);sun.position.set(-53,32,-32);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:130});sun.shadow.normalBias=.035;sun.shadow.bias=-.0002;scene.add(sun);
-  const rim=new T.DirectionalLight(0xb4c8cc,.5);rim.position.set(30,12,-30);scene.add(rim);
+  const sun=new T.DirectionalLight(0xffce96,5.25);sun.position.set(-53,32,-32);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:130});sun.shadow.radius=2;sun.shadow.normalBias=.024;sun.shadow.bias=-.0002;scene.add(sun);
+  const rim=new T.DirectionalLight(0xabcfff,.86);rim.position.set(30,16,30);scene.add(rim);
   box(0,-.4,0,84,.8,84,dark,false);
   for(const z of [-38.5,38.5]){box(0,.1,z,79,.16,.12,z<0?coral:cyan,false);for(let i=-10;i<=10;i++)box(i*4,1.2,z+Math.sign(z)*1.5,4,2.4,.8,concrete);for(let x=-36;x<=36;x+=8)box(x,1.2,z+Math.sign(z)*1.04,3.8,1.45,.08,dark,false)}
   for(const x of [-40,40]){for(let i=-38;i<=38;i+=4)box(x,1.2,i,.8,2.4,4,concrete);box(x,2.45,0,.9,.09,80,steel,false)}

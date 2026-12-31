@@ -45,7 +45,7 @@ function selectArena(name:string){
   pickups.reset();
   const title=name==='quarry'?'QUARRY 12':'FORWARD DEPOT';
   document.querySelector('.map-label strong')!.textContent=title;
-  document.querySelector('.build-tag')!.textContent='1.8 / '+title;
+  document.querySelector('.build-tag')!.textContent='1.9 / '+title;
   return entry;
 }
 let arena=selectArena(localStorage.getItem('df.arena')==='quarry'?'quarry':'depot');
@@ -64,7 +64,7 @@ playlist.onchange=()=>{
 const keys=new Set<string>(),clock=new T.Clock();
 const gun=new T.Group();camera.add(gun);gun.position.set(.35,-.32,-.7);
 function gunPart(w:number,h:number,d:number,x:number,y:number,z:number,color:number,glow=false){const m=new T.Mesh(new RoundedBoxGeometry(w,h,d,2,.014),glow?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,metalness:.58,roughness:.64,normalMap:detail('rusty_painted_metal_nor_gl'),normalScale:new T.Vector2(.16,.16)}));m.position.set(x,y,z);gun.add(m);return m}
-const gunBody=gunPart(.24,.2,.65,0,0,0,0x727d74);gunPart(.11,.26,.18,0,-.21,.13,0x39443e);const gunBarrel=gunPart(.115,.115,.39,0,.015,-.48,0x48534f);const scope=gunPart(.13,.11,.26,0,.19,-.06,0x4c5751);scope.visible=false;const strip=gunPart(.18,.016,.28,0,.11,-.19,0xadb7ac);gunPart(.34,.075,.18,0,.02,.36,0x313935);gunPart(.2,.17,.28,0,-.17,.4,0x454d44);gunPart(.23,.075,.34,0,.14,-.27,0x4c554d);gunPart(.05,.05,.22,-.12,.06,-.29,0x191f1e);gunPart(.05,.05,.22,.12,.06,-.29,0x191f1e);gunPart(.18,.07,.07,0,.01,-.72,0x111817);const sleeve=new T.MeshStandardMaterial({color:0x798470,normalMap:detail('denim_fabric_nor_gl'),roughness:.9}),glove=new T.MeshStandardMaterial({color:0x242b29,normalMap:detail('denim_fabric_nor_gl'),roughness:.77});function limb(a:T.Vector3,b:T.Vector3,r:number,mat:T.Material){const d=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(r*.85,r,d.length(),10),mat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());gun.add(m);return m}limb(new T.Vector3(.55,-.58,.65),new T.Vector3(.12,-.2,.12),.12,sleeve);const forearm=limb(new T.Vector3(-.48,-.58,.4),new T.Vector3(-.13,-.1,-.28),.11,sleeve);gunPart(.16,.12,.23,.09,-.16,.06,0x242b29);const palm=gunPart(.18,.11,.24,-.12,-.08,-.32,0x242b29);const muzzle=new T.PointLight(0xffc58a,0,5);muzzle.position.set(0,0,-.72);gun.add(muzzle);
+const gunBody=gunPart(.24,.2,.65,0,0,0,0x727d74);gunPart(.11,.26,.18,0,-.21,.13,0x39443e);const gunBarrel=gunPart(.115,.115,.39,0,.015,-.48,0x48534f);const scope=gunPart(.13,.11,.26,0,.19,-.06,0x4c5751);scope.visible=false;const strip=gunPart(.18,.016,.28,0,.11,-.19,0xadb7ac);gunPart(.34,.075,.18,0,.02,.36,0x313935);gunPart(.2,.17,.28,0,-.17,.4,0x454d44);gunPart(.23,.075,.34,0,.14,-.27,0x4c554d);gunPart(.05,.05,.22,-.12,.06,-.29,0x191f1e);gunPart(.05,.05,.22,.12,.06,-.29,0x191f1e);gunPart(.18,.07,.07,0,.01,-.72,0x111817);const sleeve=new T.MeshStandardMaterial({color:0x555f69,normalMap:detail('denim_fabric_nor_gl'),roughness:.9}),glove=new T.MeshStandardMaterial({color:0x212a38,normalMap:detail('denim_fabric_nor_gl'),roughness:.77});function limb(a:T.Vector3,b:T.Vector3,r:number,mat:T.Material){const d=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(r*.85,r,d.length(),10),mat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());gun.add(m);return m}limb(new T.Vector3(.55,-.58,.65),new T.Vector3(.12,-.2,.12),.12,sleeve);const forearm=limb(new T.Vector3(-.48,-.58,.4),new T.Vector3(-.13,-.1,-.28),.11,sleeve);gunPart(.16,.12,.23,.09,-.16,.06,0x242b29);const palm=gunPart(.18,.11,.24,-.12,-.08,-.32,0x242b29);const muzzle=new T.PointLight(0xffc58a,0,5);muzzle.position.set(0,0,-.72);gun.add(muzzle);
 
 gun.scale.setScalar(.78);
 gun.position.x=.29;
@@ -116,6 +116,11 @@ gunPart(.115,.065,.17,0,.129,.03,0x353931);
 for(let i=0;i<13;i++)gunPart(.11,.018,.021,0,.12,.305-i*.037,0x343936);
 for(let i=0;i<6;i++)gunPart(.012,.036,.025,-.122,.038,.26-i*.036,0x252928);
 const handStart=gun.children.length;
+for(let i=0;i<4;i++){
+ const pad=gunPart(.044,.067,.041,-.189,-.054,-.39+i*.05,0x244766);
+ pad.rotation.z=.32;
+ gunPart(.006,.013,.032,-.214,-.054,-.39+i*.05,0x161e25);
+}
 for(let i=0;i<4;i++){
   const finger=new T.Mesh(new RoundedBoxGeometry(.068,.11,.048,2,.023),glove);
   finger.position.set(-.164,-.045,-.39+i*.05);finger.rotation.z=.32;gun.add(finger);
